@@ -1,6 +1,6 @@
 {
   "name": "Ruang Belajar UKMPPD",
   "description": "A calm, bilingual (Bahasa Indonesia & English) study hub and exam preparation tracker for the UKMPPD medical licensing exam with CBT/OSCE countdowns, SKDI 13-system syllabus matrix, OSCE station drills, error log, Pomodoro focus timer, and resource vault.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

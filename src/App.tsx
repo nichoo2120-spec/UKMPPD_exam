@@ -1,25 +1,34 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   BookOpen,
+  Calculator,
+  CalendarDays,
   ClipboardCheck,
+  FileCheck2,
   FolderOpen,
   Home,
   Layers,
   Moon,
   NotebookPen,
+  PlaySquare,
   Settings,
   Sun,
   Timer,
   TrendingUp,
+  Zap,
 } from 'lucide-react';
 import type {
   ConfidenceStatus,
   CustomNote,
   ErrorLogEntry,
+  FlashcardItem,
   FlashcardMastery,
   Language,
+  OsceAttempt,
+  PlannerConfig,
   ResourceItem,
   StudyState,
+  StudyVideo,
   TabId,
   ThemeMode,
   TryoutScoreEntry,
@@ -34,14 +43,24 @@ import {
   loadStudyState,
   saveStudyState,
 } from './utils/studyLogic';
+import { computeNextSpacedReview } from './utils/clinicalLogic';
+import { createDefaultStreakState, recordStudyDate } from './utils/streakLogic';
+import { hydrateDailyPlanState } from './utils/dailyPlanLogic';
 import { DashboardView } from './components/DashboardView';
+import { PlannerView } from './components/PlannerView';
 import { SyllabusView } from './components/SyllabusView';
+import { CheatSheetsView } from './components/CheatSheetsView';
 import { FlashcardsView } from './components/FlashcardsView';
+import { CbtDrillView } from './components/CbtDrillView';
 import { OsceView } from './components/OsceView';
+import { VideosView } from './components/VideosView';
+import { CalculatorsView } from './components/CalculatorsView';
 import { TryoutLogView } from './components/TryoutLogView';
 import { ErrorLogView } from './components/ErrorLogView';
 import { FocusTimerView } from './components/FocusTimerView';
 import { ResourceVaultView } from './components/ResourceVaultView';
+import { FloatingVideoPlayer } from './components/FloatingVideoPlayer';
+import { SisterFlowWidget } from './components/SisterFlowWidget';
 import { SettingsModal } from './components/SettingsModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 
@@ -50,6 +69,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [focusedSystemId, setFocusedSystemId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeVideo, setActiveVideo] = useState<StudyVideo | null>(null);
+  const [pendingCelebrationKey, setPendingCelebrationKey] = useState(0);
+  const [pendingCelebrationMilestone, setPendingCelebrationMilestone] = useState<number | null>(null);
 
   const lang = state.language;
   const t = translations[lang];
@@ -91,18 +113,139 @@ export default function App() {
     setState((prev) => ({ ...prev, cbtDate, osceDate }));
   };
 
+  const handleUpdateExtraExams = (extraExams: NonNullable<StudyState['extraExams']>) => {
+    setState((prev) => ({ ...prev, extraExams }));
+  };
+
+  const recordStreakInto = (
+    prev: StudyState,
+    today: string,
+    queueCelebration = true,
+  ): StudyState['streak'] => {
+    const res = recordStudyDate(prev.streak ?? createDefaultStreakState(), today);
+    if (queueCelebration && (res.isFirstToday || res.hitMilestone !== null)) {
+      window.setTimeout(() => {
+        setPendingCelebrationMilestone(res.hitMilestone);
+        setPendingCelebrationKey((k) => k + 1);
+      }, 0);
+    }
+    return res.nextStreak;
+  };
+
+  const handleDailyCheckIn = useCallback(() => {
+    const today = getTodayIsoDate();
+    const res = recordStudyDate(state.streak ?? createDefaultStreakState(), today);
+    if (res.isFirstToday || res.hitMilestone !== null) {
+      setState((prev) => ({
+        ...prev,
+        streak: recordStudyDate(prev.streak ?? createDefaultStreakState(), today).nextStreak,
+      }));
+    }
+    return {
+      currentStreak: res.currentStreak,
+      hitMilestone: res.hitMilestone,
+      isFirstToday: res.isFirstToday,
+    };
+  }, [state.streak]);
+
+  const handleClearPendingCelebration = useCallback(() => {
+    setPendingCelebrationKey(0);
+    setPendingCelebrationMilestone(null);
+  }, []);
+
   const handleSetChapterStatus = (chapterId: string, status: ConfidenceStatus) => {
+    const today = getTodayIsoDate();
     setState((prev) => ({
       ...prev,
       chapterStatuses: { ...prev.chapterStatuses, [chapterId]: status },
+      streak: status !== 'unrated' ? recordStreakInto(prev, today) : prev.streak,
     }));
   };
 
+  const handleToggleDailyPlanItem = (chapterId: string, activeTopicIds: string[]) => {
+    const today = getTodayIsoDate();
+    setState((prev) => {
+      const currentPlan = hydrateDailyPlanState(prev.dailyPlan, today);
+      const nextDone = !currentPlan.completedIds[chapterId];
+      const nextCompletedIds = { ...currentPlan.completedIds };
+      if (nextDone) nextCompletedIds[chapterId] = true;
+      else delete nextCompletedIds[chapterId];
+      return {
+        ...prev,
+        dailyPlan: {
+          ...currentPlan,
+          date: today,
+          topicIds: currentPlan.topicIds.length > 0 ? currentPlan.topicIds : activeTopicIds,
+          completedIds: nextCompletedIds,
+        },
+        streak: nextDone ? recordStreakInto(prev, today) : prev.streak,
+      };
+    });
+  };
+
+  const handleShuffleDailyPlan = () => {
+    const today = getTodayIsoDate();
+    setState((prev) => {
+      const currentPlan = hydrateDailyPlanState(prev.dailyPlan, today);
+      return {
+        ...prev,
+        dailyPlan: {
+          date: today,
+          topicIds: [],
+          completedIds: {},
+          rotationOffset: currentPlan.rotationOffset + 1,
+        },
+      };
+    });
+  };
+
   const handleSetFlashcardMastery = (cardId: string, status: FlashcardMastery) => {
+    const today = getTodayIsoDate();
+    setState((prev) => {
+      const nextReviews = { ...prev.flashcardReviews };
+      if (status === 'review' || status === 'mastered') {
+        nextReviews[cardId] = computeNextSpacedReview(
+          prev.flashcardReviews[cardId],
+          status,
+          today,
+        );
+      } else {
+        delete nextReviews[cardId];
+      }
+      return {
+        ...prev,
+        flashcardStatuses: { ...prev.flashcardStatuses, [cardId]: status },
+        flashcardReviews: nextReviews,
+        streak: status !== 'unseen' ? recordStreakInto(prev, today) : prev.streak,
+      };
+    });
+  };
+
+  const handleAddCustomCard = (card: Omit<FlashcardItem, 'id'>) => {
+    const newCard: FlashcardItem = {
+      ...card,
+      id: `fc-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      isCustom: true,
+    };
     setState((prev) => ({
       ...prev,
-      flashcardStatuses: { ...prev.flashcardStatuses, [cardId]: status },
+      customFlashcards: [newCard, ...prev.customFlashcards],
     }));
+  };
+
+  const handleDeleteCustomCard = (cardId: string) => {
+    setState((prev) => {
+      const nextStatuses = { ...prev.flashcardStatuses };
+      const nextReviews = { ...prev.flashcardReviews };
+      delete nextStatuses[cardId];
+      delete nextReviews[cardId];
+      return {
+        ...prev,
+        customFlashcards: prev.customFlashcards.filter((c) => c.id !== cardId),
+        flashcardStatuses: nextStatuses,
+        flashcardReviews: nextReviews,
+      };
+    });
   };
 
   const handleToggleOsceCheck = (itemId: string) => {
@@ -126,12 +269,30 @@ export default function App() {
     setState((prev) => ({ ...prev, osceWarningBell: !prev.osceWarningBell }));
   };
 
+  const handleSaveOsceAttempt = (attempt: Omit<OsceAttempt, 'id'>) => {
+    const today = getTodayIsoDate();
+    const newAttempt: OsceAttempt = {
+      ...attempt,
+      id: `osce-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    };
+    setState((prev) => ({
+      ...prev,
+      osceAttempts: [newAttempt, ...prev.osceAttempts],
+      streak: recordStreakInto(prev, today),
+    }));
+  };
+
   const handleAddTryoutLog = (entry: Omit<TryoutScoreEntry, 'id'>) => {
+    const today = getTodayIsoDate();
     const newEntry: TryoutScoreEntry = {
       ...entry,
       id: `to-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     };
-    setState((prev) => ({ ...prev, tryoutLogs: [newEntry, ...prev.tryoutLogs] }));
+    setState((prev) => ({
+      ...prev,
+      tryoutLogs: [newEntry, ...prev.tryoutLogs],
+      streak: recordStreakInto(prev, today),
+    }));
   };
 
   const handleDeleteTryoutLog = (id: string) => {
@@ -142,10 +303,12 @@ export default function App() {
   };
 
   const handleAddErrorLog = (entry: Omit<ErrorLogEntry, 'id' | 'createdAt'>) => {
+    const today = getTodayIsoDate();
     const newEntry: ErrorLogEntry = {
       ...entry,
       id: `err-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       createdAt: new Date().toISOString(),
+      review: computeNextSpacedReview(undefined, 'review', today),
     };
     setState((prev) => ({ ...prev, errorLogs: [newEntry, ...prev.errorLogs] }));
   };
@@ -157,17 +320,90 @@ export default function App() {
     }));
   };
 
+  const handleMarkErrorReviewed = (id: string) => {
+    const today = getTodayIsoDate();
+    setState((prev) => ({
+      ...prev,
+      errorLogs: prev.errorLogs.map((entry) =>
+        entry.id === id
+          ? {
+              ...entry,
+              review: computeNextSpacedReview(entry.review, 'mastered', today),
+            }
+          : entry,
+      ),
+      streak: recordStreakInto(prev, today),
+    }));
+  };
+
+  const handleUpdatePlanner = (planner: PlannerConfig) => {
+    setState((prev) => ({ ...prev, planner }));
+  };
+
+  const handleToggleWatchedVideo = (videoId: string) => {
+    const today = getTodayIsoDate();
+    setState((prev) => {
+      const nextWatched = !prev.watchedVideoIds[videoId];
+      return {
+        ...prev,
+        watchedVideoIds: {
+          ...prev.watchedVideoIds,
+          [videoId]: nextWatched,
+        },
+        streak: nextWatched ? recordStreakInto(prev, today) : prev.streak,
+      };
+    });
+  };
+
+  const handleAddCustomVideo = (video: Omit<StudyVideo, 'id'>) => {
+    const newVideo: StudyVideo = {
+      ...video,
+      id: `vid-custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      isCustom: true,
+    };
+    setState((prev) => ({
+      ...prev,
+      customVideos: [newVideo, ...prev.customVideos],
+    }));
+  };
+
+  const handleDeleteCustomVideo = (videoId: string) => {
+    setState((prev) => {
+      const nextWatched = { ...prev.watchedVideoIds };
+      delete nextWatched[videoId];
+      return {
+        ...prev,
+        customVideos: prev.customVideos.filter((v) => v.id !== videoId),
+        watchedVideoIds: nextWatched,
+      };
+    });
+    setActiveVideo((prev) => (prev?.id === videoId ? null : prev));
+  };
+
   const handleCompleteFocusBlock = useCallback((minutes: number) => {
     const today = getTodayIsoDate();
     setState((prev) => {
       const sameDay = prev.pomodoro.lastSessionDate === today;
+      const prevDaily = prev.pomodoro.dailyLog ?? {};
+      const res = recordStudyDate(prev.streak ?? createDefaultStreakState(), today);
+      if (res.isFirstToday || res.hitMilestone !== null) {
+        window.setTimeout(() => {
+          setPendingCelebrationMilestone(res.hitMilestone);
+          setPendingCelebrationKey((k) => k + 1);
+        }, 0);
+      }
       return {
         ...prev,
         pomodoro: {
           completedSessionsToday: (sameDay ? prev.pomodoro.completedSessionsToday : 0) + 1,
           totalMinutesToday: (sameDay ? prev.pomodoro.totalMinutesToday : 0) + minutes,
           lastSessionDate: today,
+          dailyLog: {
+            ...prevDaily,
+            [today]: (prevDaily[today] ?? 0) + minutes,
+          },
         },
+        streak: res.nextStreak,
       };
     });
   }, []);
@@ -211,19 +447,45 @@ export default function App() {
   };
 
   const handleResetAll = () => {
+    setActiveVideo(null);
     setState(createDefaultState());
   };
 
-  const navItems: Array<{ id: TabId; label: string; icon: typeof Home }> = [
-    { id: 'dashboard', label: t.tabDashboard, icon: Home },
-    { id: 'syllabus', label: t.tabSyllabus, icon: BookOpen },
-    { id: 'flashcards', label: t.tabFlashcards, icon: Layers },
-    { id: 'osce', label: t.tabOsce, icon: ClipboardCheck },
-    { id: 'tryoutLog', label: t.tabTryoutLog, icon: TrendingUp },
-    { id: 'errorLog', label: t.tabErrorLog, icon: NotebookPen },
-    { id: 'focusTimer', label: t.tabFocusTimer, icon: Timer },
-    { id: 'resources', label: t.tabResources, icon: FolderOpen },
+  const navGroups: Array<{
+    label: string;
+    items: Array<{ id: TabId; label: string; icon: typeof Home }>;
+  }> = [
+    {
+      label: t.navGroupStudy,
+      items: [
+        { id: 'dashboard', label: t.tabDashboard, icon: Home },
+        { id: 'planner', label: t.tabPlanner, icon: CalendarDays },
+        { id: 'syllabus', label: t.tabSyllabus, icon: BookOpen },
+        { id: 'cheatSheets', label: t.tabCheatSheets, icon: Zap },
+        { id: 'flashcards', label: t.tabFlashcards, icon: Layers },
+        { id: 'resources', label: t.tabResources, icon: FolderOpen },
+      ],
+    },
+    {
+      label: t.navGroupPractice,
+      items: [
+        { id: 'cbtDrill', label: t.tabCbtDrill, icon: FileCheck2 },
+        { id: 'osce', label: t.tabOsce, icon: ClipboardCheck },
+        { id: 'videos', label: t.tabVideos, icon: PlaySquare },
+        { id: 'calculators', label: t.tabCalculators, icon: Calculator },
+      ],
+    },
+    {
+      label: t.navGroupReview,
+      items: [
+        { id: 'tryoutLog', label: t.tabTryoutLog, icon: TrendingUp },
+        { id: 'errorLog', label: t.tabErrorLog, icon: NotebookPen },
+        { id: 'focusTimer', label: t.tabFocusTimer, icon: Timer },
+      ],
+    },
   ];
+
+  const navItems = navGroups.flatMap((group) => group.items);
 
   const stats = computeProgressStats(ALL_CHAPTERS, state.chapterStatuses);
   const cbtCd = calculateCountdown(state.cbtDate);
@@ -245,27 +507,34 @@ export default function App() {
           </button>
         </div>
 
-        <nav aria-label={t.navLabel} className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleNavigateTab(item.id)}
-                aria-current={isActive ? 'page' : undefined}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  isActive
-                    ? 'bg-teal-soft text-teal-primary'
-                    : 'text-ink-secondary hover:text-ink hover:bg-canvas'
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+        <nav aria-label={t.navLabel} className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+          {navGroups.map((group) => (
+            <div key={group.label} className="space-y-1">
+              <p className="px-3.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                {group.label}
+              </p>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavigateTab(item.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isActive
+                        ? 'bg-teal-soft text-teal-primary'
+                        : 'text-ink-secondary hover:text-ink hover:bg-canvas'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="px-4 py-4 border-t border-border-hairline space-y-3 text-xs text-ink-muted">
@@ -403,12 +672,34 @@ export default function App() {
               customNotes={state.customNotes}
               cbtDate={state.cbtDate}
               osceDate={state.osceDate}
+              extraExams={state.extraExams}
               chapterStatuses={state.chapterStatuses}
               flashcardStatuses={state.flashcardStatuses}
               tryoutLogs={state.tryoutLogs}
               errorLogs={state.errorLogs}
               pomodoro={state.pomodoro}
+              dailyPlan={state.dailyPlan}
+              streak={state.streak}
+              pendingCelebrationKey={pendingCelebrationKey}
+              pendingCelebrationMilestone={pendingCelebrationMilestone}
+              onToggleDailyPlanItem={handleToggleDailyPlanItem}
+              onShuffleDailyPlan={handleShuffleDailyPlan}
+              onCheckInToday={handleDailyCheckIn}
+              onClearPendingCelebration={handleClearPendingCelebration}
               onUpdateDates={handleUpdateDates}
+              onUpdateExtraExams={handleUpdateExtraExams}
+              onNavigateTab={handleNavigateTab}
+            />
+          )}
+
+          {activeTab === 'planner' && (
+            <PlannerView
+              lang={lang}
+              cbtDate={state.cbtDate}
+              chapterStatuses={state.chapterStatuses}
+              tryoutLogs={state.tryoutLogs}
+              planner={state.planner}
+              onUpdatePlanner={handleUpdatePlanner}
               onNavigateTab={handleNavigateTab}
             />
           )}
@@ -418,18 +709,30 @@ export default function App() {
               lang={lang}
               t={t}
               chapterStatuses={state.chapterStatuses}
+              customResources={state.customResources}
               focusedSystemId={focusedSystemId}
               onSetChapterStatus={handleSetChapterStatus}
+              onNavigateTab={handleNavigateTab}
             />
           )}
+
+          {activeTab === 'cheatSheets' && <CheatSheetsView lang={lang} />}
 
           {activeTab === 'flashcards' && (
             <FlashcardsView
               lang={lang}
               t={t}
               flashcardStatuses={state.flashcardStatuses}
+              flashcardReviews={state.flashcardReviews}
+              customFlashcards={state.customFlashcards}
               onSetCardMastery={handleSetFlashcardMastery}
+              onAddCustomCard={handleAddCustomCard}
+              onDeleteCustomCard={handleDeleteCustomCard}
             />
+          )}
+
+          {activeTab === 'cbtDrill' && (
+            <CbtDrillView lang={lang} onSendToErrorLog={handleAddErrorLog} />
           )}
 
           {activeTab === 'osce' && (
@@ -437,13 +740,30 @@ export default function App() {
               lang={lang}
               t={t}
               osceChecks={state.osceChecks}
+              osceAttempts={state.osceAttempts}
               soundEnabled={state.soundEnabled}
               warningBellEnabled={state.osceWarningBell}
               onToggleWarningBell={handleToggleWarningBell}
               onToggleCheck={handleToggleOsceCheck}
               onResetStationChecks={handleResetStationChecks}
+              onSaveAttempt={handleSaveOsceAttempt}
             />
           )}
+
+          {activeTab === 'videos' && (
+            <VideosView
+              lang={lang}
+              customVideos={state.customVideos}
+              watchedVideoIds={state.watchedVideoIds}
+              activeVideoId={activeVideo?.id ?? null}
+              onPlayVideo={setActiveVideo}
+              onToggleWatched={handleToggleWatchedVideo}
+              onAddCustomVideo={handleAddCustomVideo}
+              onDeleteCustomVideo={handleDeleteCustomVideo}
+            />
+          )}
+
+          {activeTab === 'calculators' && <CalculatorsView lang={lang} />}
 
           {activeTab === 'tryoutLog' && (
             <TryoutLogView
@@ -462,6 +782,7 @@ export default function App() {
               entries={state.errorLogs}
               onAddEntry={handleAddErrorLog}
               onDeleteEntry={handleDeleteErrorLog}
+              onMarkReviewed={handleMarkErrorReviewed}
             />
           )}
 
@@ -483,6 +804,7 @@ export default function App() {
               customResources={state.customResources}
               onAddResource={handleAddResource}
               onDeleteResource={handleDeleteResource}
+              onNavigateTab={handleNavigateTab}
             />
           )}
         </main>
@@ -515,6 +837,18 @@ export default function App() {
           onResetAll={handleResetAll}
         />
       )}
+
+      {activeVideo && (
+        <FloatingVideoPlayer
+          video={activeVideo}
+          lang={lang}
+          isWatched={Boolean(state.watchedVideoIds[activeVideo.id])}
+          onToggleWatched={handleToggleWatchedVideo}
+          onClose={() => setActiveVideo(null)}
+        />
+      )}
+
+      <SisterFlowWidget studyState={state} activeTab={activeTab} />
 
       <OfflineIndicator t={t} />
     </div>

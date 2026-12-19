@@ -6,19 +6,26 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  Plus,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
 import type {
   ConfidenceStatus,
   CustomNote,
+  DailyPlanState,
   EncouragementQuote,
   ErrorLogEntry,
+  ExamCountdownItem,
   FlashcardMastery,
   Language,
   PomodoroState,
+  StreakState,
   TabId,
   TryoutScoreEntry,
 } from '../types/study';
+import { StudyStreakWidget } from './StudyStreakWidget';
+import { TodayPlanCard } from './TodayPlanCard';
 import type { TranslationDict } from '../data/translations';
 import { ALL_CHAPTERS, SYLLABUS_SYSTEMS } from '../data/syllabus';
 import { ENCOURAGEMENT_QUOTES } from '../data/seedData';
@@ -39,12 +46,22 @@ interface DashboardViewProps {
   customNotes: CustomNote[];
   cbtDate: string;
   osceDate: string;
+  extraExams?: ExamCountdownItem[];
   chapterStatuses: Record<string, ConfidenceStatus>;
   flashcardStatuses: Record<string, FlashcardMastery>;
   tryoutLogs: TryoutScoreEntry[];
   errorLogs: ErrorLogEntry[];
   pomodoro: PomodoroState;
+  dailyPlan?: DailyPlanState;
+  streak?: StreakState;
+  pendingCelebrationKey: number;
+  pendingCelebrationMilestone: number | null;
+  onToggleDailyPlanItem: (chapterId: string, activeTopicIds: string[]) => void;
+  onShuffleDailyPlan: (currentTopicIds: string[]) => void;
+  onCheckInToday: () => { currentStreak: number; hitMilestone: number | null; isFirstToday: boolean };
+  onClearPendingCelebration: () => void;
   onUpdateDates: (cbt: string, osce: string) => void;
+  onUpdateExtraExams: (exams: ExamCountdownItem[]) => void;
   onNavigateTab: (tab: TabId, systemId?: string) => void;
 }
 
@@ -55,15 +72,27 @@ export function DashboardView({
   customNotes,
   cbtDate,
   osceDate,
+  extraExams = [],
   chapterStatuses,
   flashcardStatuses,
   tryoutLogs,
   errorLogs,
   pomodoro,
+  dailyPlan,
+  streak,
+  pendingCelebrationKey,
+  pendingCelebrationMilestone,
+  onToggleDailyPlanItem,
+  onShuffleDailyPlan,
+  onCheckInToday,
+  onClearPendingCelebration,
   onUpdateDates,
+  onUpdateExtraExams,
   onNavigateTab,
 }: DashboardViewProps) {
   const [editingDates, setEditingDates] = useState(false);
+  const [newExamLabel, setNewExamLabel] = useState('');
+  const [newExamDate, setNewExamDate] = useState('');
   const [quoteIdx, setQuoteIdx] = useState(0);
 
   const stats = computeProgressStats(ALL_CHAPTERS, chapterStatuses);
@@ -105,6 +134,34 @@ export function DashboardView({
   const cbtDisplay = formatCountdownValue(cbtCountdown);
   const osceDisplay = formatCountdownValue(osceCountdown);
 
+  const sortedExtraExams = [...extraExams].sort((a, b) => a.date.localeCompare(b.date));
+
+  const getExamDisplayLabel = (exam: ExamCountdownItem) =>
+    exam.id === 'exam-may' && exam.label === 'Ujian Mei' ? t.defaultMayExamLabel : exam.label;
+
+  const handleAddExtraExam = () => {
+    const trimmed = newExamLabel.trim();
+    if (!trimmed || !newExamDate) return;
+    onUpdateExtraExams([
+      ...extraExams,
+      {
+        id: `exam-${Date.now()}`,
+        label: trimmed.slice(0, 60),
+        date: newExamDate,
+      },
+    ]);
+    setNewExamLabel('');
+    setNewExamDate('');
+  };
+
+  const handleUpdateExtraExam = (id: string, patch: Partial<ExamCountdownItem>) => {
+    onUpdateExtraExams(extraExams.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  };
+
+  const handleRemoveExtraExam = (id: string) => {
+    onUpdateExtraExams(extraExams.filter((item) => item.id !== id));
+  };
+
   return (
     <div className="space-y-8">
       {/* Editorial Hero Greeting + Single Primary CTA */}
@@ -136,10 +193,21 @@ export function DashboardView({
         </div>
       </section>
 
+      {/* Auto Daily Plan (Rencana Hari Ini) */}
+      <TodayPlanCard
+        lang={lang}
+        cbtDate={cbtDate}
+        chapterStatuses={chapterStatuses}
+        dailyPlan={dailyPlan}
+        onToggleItem={onToggleDailyPlanItem}
+        onShufflePlan={onShuffleDailyPlan}
+        onNavigateTab={onNavigateTab}
+      />
+
       {/* Primary Row: Overall Progress Ring + Exam Countdowns */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Progress Ring Card */}
-        <div className="lg:col-span-5 bg-surface border border-border-hairline rounded-xl p-6 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-5 bg-surface border border-border-hairline rounded-xl p-6 flex flex-col gap-6">
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="font-display text-xl font-medium text-ink">
@@ -158,8 +226,8 @@ export function DashboardView({
             </button>
           </div>
 
-          <div className="flex items-center gap-6 sm:gap-8">
-            <div className="relative w-32 h-32 shrink-0">
+          <div className="flex-1 flex flex-col items-center justify-center gap-6">
+            <div className="relative w-44 h-44 shrink-0">
               <svg
                 viewBox="0 0 132 132"
                 className="w-full h-full -rotate-90"
@@ -188,13 +256,13 @@ export function DashboardView({
                 />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="font-mono text-2xl font-semibold text-ink tabular-nums" data-testid="readiness-percent">
+                <span className="font-mono text-3xl font-semibold text-ink tabular-nums" data-testid="readiness-percent">
                   {stats.readinessPercent}%
                 </span>
               </div>
             </div>
 
-            <dl className="flex-1 space-y-2.5 text-sm">
+            <dl className="w-full space-y-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <dt className="inline-flex items-center gap-2 text-status-green font-medium">
                   <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -222,7 +290,7 @@ export function DashboardView({
                   {stats.red}
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border-hairline">
+              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border-hairline">
                 <dt className="inline-flex items-center gap-2 text-ink-muted">
                   <Circle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{t.statusUnrated}</span>
@@ -305,6 +373,117 @@ export function DashboardView({
             </div>
           </div>
 
+          {/* Upcoming Exams (May & additional user-added exam countdowns) */}
+          <div className="pt-4 border-t border-border-hairline space-y-3" data-testid="upcoming-exams-section">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs font-semibold text-ink-muted">{t.nextExamsLabel}</p>
+              {!editingDates && (
+                <button
+                  type="button"
+                  data-testid="add-exam-shortcut-btn"
+                  onClick={() => setEditingDates(true)}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-primary hover:text-teal-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t.addExamLabel}</span>
+                </button>
+              )}
+            </div>
+
+            {sortedExtraExams.length > 0 && (
+              <div className="space-y-2">
+                {sortedExtraExams.map((exam) => {
+                  const cd = formatCountdownValue(calculateCountdown(exam.date));
+                  return editingDates ? (
+                    <div
+                      key={exam.id}
+                      className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-border-hairline bg-canvas/60 p-2.5"
+                    >
+                      <input
+                        type="text"
+                        aria-label={t.examNamePlaceholder}
+                        value={exam.label}
+                        onChange={(e) => handleUpdateExtraExam(exam.id, { label: e.target.value })}
+                        className="flex-1 min-w-0 rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs sm:text-sm text-ink"
+                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="date"
+                          aria-label={exam.label}
+                          value={exam.date}
+                          onChange={(e) => handleUpdateExtraExam(exam.id, { date: e.target.value })}
+                          className="rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-xs sm:text-sm text-ink"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExtraExam(exam.id)}
+                          aria-label={`${t.removeExamAria}: ${getExamDisplayLabel(exam)}`}
+                          className="p-1.5 rounded-md text-ink-muted hover:text-status-red hover:bg-status-red-soft transition-colors cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      key={exam.id}
+                      data-testid="extra-exam-row"
+                      className="flex items-center justify-between gap-4 rounded-lg border border-border-hairline bg-canvas/50 px-3.5 py-2.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-ink truncate">
+                          {getExamDisplayLabel(exam)}
+                        </p>
+                        <p className="text-[11px] text-ink-muted tabular-nums">
+                          {formatReadableDate(exam.date, lang) || t.dateNotSet}
+                        </p>
+                      </div>
+                      <div className="flex items-baseline gap-1.5 shrink-0">
+                        <span className="font-mono text-xl font-semibold text-ink tabular-nums">
+                          {cd.value}
+                        </span>
+                        <span className="text-xs text-ink-secondary">{cd.unit}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {editingDates && (
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  data-testid="new-exam-label-input"
+                  value={newExamLabel}
+                  onChange={(e) => setNewExamLabel(e.target.value)}
+                  placeholder={t.examNamePlaceholder}
+                  className="flex-1 min-w-0 rounded-md border border-border-hairline bg-canvas px-3 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-teal-primary"
+                />
+                <div className="flex items-center gap-2">
+                  <input
+                    type="date"
+                    data-testid="new-exam-date-input"
+                    aria-label={t.addExamLabel}
+                    value={newExamDate}
+                    onChange={(e) => setNewExamDate(e.target.value)}
+                    className="rounded-md border border-border-hairline bg-canvas px-2.5 py-2 text-xs sm:text-sm text-ink focus:outline-none focus:border-teal-primary"
+                  />
+                  <button
+                    type="button"
+                    data-testid="add-exam-submit-btn"
+                    onClick={handleAddExtraExam}
+                    disabled={!newExamLabel.trim() || !newExamDate}
+                    className="inline-flex items-center gap-1 rounded-md bg-teal-primary hover:bg-teal-hover text-white px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t.addButton}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Quiet Snapshot Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-4 border-t border-border-hairline text-xs text-ink-secondary">
             <span>
@@ -342,6 +521,16 @@ export function DashboardView({
           </div>
         </div>
       </section>
+
+      {/* Daily Study Streak & Confetti Celebration Widget */}
+      <StudyStreakWidget
+        lang={lang}
+        streak={streak}
+        pendingCelebrationKey={pendingCelebrationKey}
+        pendingCelebrationMilestone={pendingCelebrationMilestone}
+        onCheckInToday={onCheckInToday}
+        onClearPendingCelebration={onClearPendingCelebration}
+      />
 
       {/* Secondary Row: Rotating Encouragement Note */}
       <section className="bg-teal-soft/70 border border-border-hairline rounded-xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6">

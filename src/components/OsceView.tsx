@@ -8,37 +8,60 @@ import {
   Printer,
   RotateCcw,
 } from 'lucide-react';
-import type { Language, OsceCategory } from '../types/study';
+import type {
+  Language,
+  OsceAttempt,
+  OsceCategory,
+  OsceChecklistSection,
+  OsceRubricScores,
+} from '../types/study';
 import type { TranslationDict } from '../data/translations';
 import { OSCE_STATIONS } from '../data/osceStations';
 import { SYLLABUS_SYSTEMS } from '../data/syllabus';
-import { formatTimerSeconds } from '../utils/studyLogic';
+import { formatReadableDate, formatTimerSeconds, getTodayIsoDate } from '../utils/studyLogic';
 import { playGentleChime, playWarningBell } from '../utils/sound';
 
 interface OsceViewProps {
   lang: Language;
   t: TranslationDict;
   osceChecks: Record<string, boolean>;
+  osceAttempts: OsceAttempt[];
   soundEnabled: boolean;
   warningBellEnabled: boolean;
   onToggleWarningBell: () => void;
   onToggleCheck: (itemId: string) => void;
   onResetStationChecks: (itemIds: string[]) => void;
+  onSaveAttempt: (attempt: Omit<OsceAttempt, 'id'>) => void;
 }
 
 export function OsceView({
   lang,
   t,
   osceChecks,
+  osceAttempts,
   soundEnabled,
   warningBellEnabled,
   onToggleWarningBell,
   onToggleCheck,
   onResetStationChecks,
+  onSaveAttempt,
 }: OsceViewProps) {
   const [categoryFilter, setCategoryFilter] = useState<'all' | OsceCategory>('all');
   const [phrasingLang, setPhrasingLang] = useState<Language>(lang);
   const [openStationId, setOpenStationId] = useState<string>(OSCE_STATIONS[0].id);
+
+  // Rubric self-scorer draft state
+  const [rubricScores, setRubricScores] = useState<OsceRubricScores>({
+    anamnesis: 2,
+    physicalExam: 2,
+    diagnosis: 2,
+    management: 2,
+    communication: 2,
+    professionalism: 3,
+    globalRating: 'pass',
+  });
+  const [rubricNote, setRubricNote] = useState('');
+  const [savedNotice, setSavedNotice] = useState('');
 
   // Built-in station countdown timer (default 15 minutes)
   const [durationMinutes, setDurationMinutes] = useState<number>(15);
@@ -46,6 +69,7 @@ export function OsceView({
   const [running, setRunning] = useState<boolean>(false);
   const [completed, setCompleted] = useState<boolean>(false);
   const [warningFired, setWarningFired] = useState<boolean>(false);
+  const [readingDoneFired, setReadingDoneFired] = useState<boolean>(false);
 
   useEffect(() => {
     setPhrasingLang(lang);
@@ -55,6 +79,10 @@ export function OsceView({
     if (!running) return;
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {
+        if (durationMinutes === 15 && prev === 14 * 60 + 1) {
+          setReadingDoneFired(true);
+          if (soundEnabled) playGentleChime();
+        }
         if (prev === 121 && warningBellEnabled && soundEnabled) {
           setWarningFired(true);
           playWarningBell();
@@ -69,12 +97,13 @@ export function OsceView({
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [running, soundEnabled, warningBellEnabled]);
+  }, [running, soundEnabled, warningBellEnabled, durationMinutes]);
 
   const applyPreset = (mins: number) => {
     setRunning(false);
     setCompleted(false);
     setWarningFired(false);
+    setReadingDoneFired(false);
     setDurationMinutes(mins);
     setSecondsLeft(mins * 60);
   };
@@ -83,19 +112,34 @@ export function OsceView({
     setRunning(false);
     setCompleted(false);
     setWarningFired(false);
+    setReadingDoneFired(false);
     setSecondsLeft(durationMinutes * 60);
   };
 
-  const progressPct = ((durationMinutes * 60 - secondsLeft) / (durationMinutes * 60)) * 100;
+  const totalSeconds = durationMinutes * 60;
+  const progressPct = ((totalSeconds - secondsLeft) / totalSeconds) * 100;
+  const isReadingPhase = durationMinutes === 15 && secondsLeft > 14 * 60 && !completed;
+  const readingRemaining = Math.max(0, secondsLeft - 14 * 60);
 
   const filteredStations =
     categoryFilter === 'all'
       ? OSCE_STATIONS
       : OSCE_STATIONS.filter((st) => st.category === categoryFilter);
 
-  const sectionLabelMap = {
+  const sectionOrder: OsceChecklistSection[] = [
+    'history',
+    'exam',
+    'workup',
+    'diagnosis',
+    'management',
+    'communication',
+  ];
+
+  const sectionLabelMap: Record<OsceChecklistSection, string> = {
     history: t.sectionHistory,
     exam: t.sectionExam,
+    workup: t.sectionWorkup,
+    diagnosis: t.sectionDiagnosis,
     management: t.sectionManagement,
     communication: t.sectionCommunication,
   };
@@ -114,9 +158,29 @@ export function OsceView({
       {/* Station Countdown Timer Bar */}
       <section className="bg-surface border border-border-hairline rounded-xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-ink-muted">{t.stationTimerTitle}</p>
-            <div className="flex items-baseline gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold text-ink-muted">{t.stationTimerTitle}</p>
+              {durationMinutes === 15 && !completed && (
+                <span
+                  data-testid="osce-phase-badge"
+                  className={`inline-flex items-center rounded px-2 py-0.5 text-[11px] font-semibold ${
+                    isReadingPhase
+                      ? 'bg-status-amber-soft text-status-amber'
+                      : 'bg-teal-soft text-teal-primary'
+                  }`}
+                >
+                  {isReadingPhase
+                    ? lang === 'id'
+                      ? `Baca Soal (1 mnt) · sisa ${formatTimerSeconds(readingRemaining)}`
+                      : `Read Prompt (1 min) · ${formatTimerSeconds(readingRemaining)} left`
+                    : lang === 'id'
+                      ? 'Pelaksanaan (14 mnt)'
+                      : 'Execution (14 min)'}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-baseline gap-4">
               <span
                 className="font-mono text-4xl font-semibold text-ink tabular-nums"
                 data-testid="osce-timer-display"
@@ -131,7 +195,7 @@ export function OsceView({
                     durationMinutes === 15 ? 'bg-surface text-ink shadow-xs' : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  {t.preset15}
+                  {lang === 'id' ? '15 mnt (1+14)' : '15 min (1+14)'}
                 </button>
                 <button
                   type="button"
@@ -168,6 +232,7 @@ export function OsceView({
                 if (secondsLeft === 0) {
                   setSecondsLeft(durationMinutes * 60);
                   setWarningFired(false);
+                  setReadingDoneFired(false);
                 }
                 setRunning((prev) => !prev);
               }}
@@ -197,12 +262,37 @@ export function OsceView({
           </div>
         </div>
 
-        <div className="h-1.5 w-full rounded-full bg-surface-muted overflow-hidden" aria-hidden="true">
+        <div className="relative h-2 w-full rounded-full bg-surface-muted overflow-hidden" aria-hidden="true">
           <div
-            className="h-full bg-teal-primary transition-all duration-300"
+            className={`h-full transition-all duration-300 ${isReadingPhase ? 'bg-status-amber' : 'bg-teal-primary'}`}
             style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
           />
+          {durationMinutes === 15 && (
+            <div
+              className="absolute top-0 bottom-0 w-0.5 bg-surface"
+              style={{ left: `${(1 / 15) * 100}%` }}
+            />
+          )}
         </div>
+
+        {durationMinutes === 15 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted tabular-nums">
+            <span>
+              {lang === 'id' ? '15:00 → 14:00: Baca soal & susun fokus' : '15:00 → 14:00: Read prompt & frame plan'}
+            </span>
+            <span>
+              {lang === 'id' ? '14:00 → 00:00: Pelaksanaan stasiun (bel sisa 2 mnt)' : '14:00 → 00:00: Station execution (2-min bell)'}
+            </span>
+          </div>
+        )}
+
+        {readingDoneFired && !warningFired && !completed && (
+          <p className="text-sm font-medium text-teal-primary" role="status">
+            {lang === 'id'
+              ? 'Waktu baca soal selesai — mulai pelaksanaan stasiun sekarang.'
+              : 'Reading minute complete — begin station execution now.'}
+          </p>
+        )}
 
         {warningFired && !completed && (
           <p className="text-sm font-medium text-status-amber" role="status">
@@ -362,35 +452,182 @@ export function OsceView({
                       </div>
                     </div>
 
-                    <ul className="divide-y divide-border-hairline border-t border-b border-border-hairline">
-                      {station.checklist.map((item) => {
-                        const checked = Boolean(osceChecks[item.id]);
+                    <div className="space-y-4 border-t border-border-hairline pt-3">
+                      {sectionOrder.map((sec) => {
+                        const secItems = station.checklist.filter((item) => item.section === sec);
+                        if (secItems.length === 0) return null;
+                        const secDone = secItems.filter((item) => osceChecks[item.id]).length;
                         return (
-                          <li key={item.id}>
-                            <label className="flex items-start gap-3 py-3 cursor-pointer hover:bg-canvas/40 transition-colors px-1">
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={() => onToggleCheck(item.id)}
-                                className="mt-1 h-4 w-4 accent-teal-primary rounded shrink-0 cursor-pointer"
-                              />
-                              <div className="space-y-0.5 min-w-0">
-                                <span
-                                  className={`text-sm block leading-snug ${
-                                    checked ? 'line-through text-ink-muted' : 'text-ink'
-                                  }`}
-                                >
-                                  {item.label[phrasingLang]}
-                                </span>
-                                <span className="text-xs text-ink-muted">
-                                  {sectionLabelMap[item.section]}
-                                </span>
-                              </div>
-                            </label>
-                          </li>
+                          <div key={sec} className="space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <h4 className="text-xs font-semibold text-teal-primary">
+                                {sectionLabelMap[sec]}
+                              </h4>
+                              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                                {secDone}/{secItems.length}
+                              </span>
+                            </div>
+                            <ul className="divide-y divide-border-hairline rounded-lg border border-border-hairline bg-canvas/35 px-3">
+                              {secItems.map((item) => {
+                                const checked = Boolean(osceChecks[item.id]);
+                                return (
+                                  <li key={item.id}>
+                                    <label className="flex items-start gap-3 py-2.5 cursor-pointer hover:bg-surface/60 transition-colors">
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={() => onToggleCheck(item.id)}
+                                        className="mt-0.5 h-4 w-4 accent-teal-primary rounded shrink-0 cursor-pointer"
+                                      />
+                                      <span
+                                        className={`text-sm leading-snug ${
+                                          checked ? 'line-through text-ink-muted' : 'text-ink'
+                                        }`}
+                                      >
+                                        {item.label[phrasingLang]}
+                                      </span>
+                                    </label>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
                         );
                       })}
-                    </ul>
+                    </div>
+                  </div>
+
+                  {/* Rubric Self-Scorer */}
+                  <div className="rounded-xl border border-border-hairline bg-canvas/70 p-4 sm:p-5 space-y-4 print:hidden">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-ink">
+                        {lang === 'id' ? 'Rubrik Penilaian Mandiri (0–3)' : 'Self-Score Rubric (0–3)'}
+                      </h3>
+                      <span className="font-mono text-xs font-semibold text-teal-primary tabular-nums">
+                        {rubricScores.anamnesis +
+                          rubricScores.physicalExam +
+                          rubricScores.diagnosis +
+                          rubricScores.management +
+                          rubricScores.communication +
+                          rubricScores.professionalism}
+                        /18
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                      {(
+                        [
+                          ['anamnesis', lang === 'id' ? 'Anamnesis' : 'History Taking'],
+                          ['physicalExam', lang === 'id' ? 'Pemeriksaan Fisik' : 'Physical Exam'],
+                          ['diagnosis', lang === 'id' ? 'Diagnosis' : 'Diagnosis'],
+                          ['management', lang === 'id' ? 'Tatalaksana' : 'Management'],
+                          ['communication', lang === 'id' ? 'Komunikasi' : 'Communication'],
+                          ['professionalism', lang === 'id' ? 'Profesionalisme' : 'Professionalism'],
+                        ] as const
+                      ).map(([field, label]) => (
+                        <div key={field} className="flex items-center justify-between gap-2 bg-surface rounded-lg border border-border-hairline px-3 py-2">
+                          <span className="text-ink-secondary truncate">{label}</span>
+                          <div className="flex gap-1 shrink-0">
+                            {[0, 1, 2, 3].map((pt) => (
+                              <button
+                                key={pt}
+                                type="button"
+                                onClick={() => setRubricScores((prev) => ({ ...prev, [field]: pt }))}
+                                className={`w-6 h-6 rounded text-[11px] font-mono font-semibold cursor-pointer ${
+                                  rubricScores[field] === pt
+                                    ? 'bg-teal-primary text-white'
+                                    : 'bg-canvas text-ink-muted hover:text-ink'
+                                }`}
+                              >
+                                {pt}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                      <select
+                        value={rubricScores.globalRating}
+                        onChange={(e) =>
+                          setRubricScores((prev) => ({
+                            ...prev,
+                            globalRating: e.target.value as OsceRubricScores['globalRating'],
+                          }))
+                        }
+                        aria-label="Global rating"
+                        className="rounded-lg border border-border-hairline bg-surface px-3 py-2 text-xs font-medium text-ink"
+                      >
+                        <option value="fail">Global: {lang === 'id' ? 'Tidak Lulus' : 'Fail'}</option>
+                        <option value="borderline">Global: Borderline</option>
+                        <option value="pass">Global: {lang === 'id' ? 'Lulus' : 'Pass'}</option>
+                        <option value="superior">Global: Superior</option>
+                      </select>
+
+                      <input
+                        type="text"
+                        value={rubricNote}
+                        onChange={(e) => setRubricNote(e.target.value)}
+                        placeholder={lang === 'id' ? 'Catatan refleksi singkat (opsional)...' : 'Short reflection note (optional)...'}
+                        className="flex-1 rounded-lg border border-border-hairline bg-surface px-3 py-2 text-xs text-ink"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const total =
+                            rubricScores.anamnesis +
+                            rubricScores.physicalExam +
+                            rubricScores.diagnosis +
+                            rubricScores.management +
+                            rubricScores.communication +
+                            rubricScores.professionalism;
+                          onSaveAttempt({
+                            stationId: station.id,
+                            date: getTodayIsoDate(),
+                            durationSeconds: durationMinutes * 60 - secondsLeft,
+                            checklistDone: doneCount,
+                            checklistTotal: station.checklist.length,
+                            totalScore: total,
+                            maxScore: 18,
+                            scores: { ...rubricScores },
+                            note: rubricNote.trim(),
+                          });
+                          setRubricNote('');
+                          setSavedNotice(station.id);
+                          window.setTimeout(() => setSavedNotice(''), 2500);
+                        }}
+                        className="rounded-lg bg-teal-primary px-4 py-2 text-xs font-semibold text-white hover:bg-teal-hover whitespace-nowrap cursor-pointer"
+                      >
+                        {lang === 'id' ? 'Simpan Nilai Latihan' : 'Save Practice Run'}
+                      </button>
+                    </div>
+
+                    {savedNotice === station.id && (
+                      <p className="text-xs font-medium text-status-green" role="status">
+                        {lang === 'id' ? 'Hasil latihan stasiun tersimpan!' : 'Practice attempt saved!'}
+                      </p>
+                    )}
+
+                    {osceAttempts.filter((a) => a.stationId === station.id).length > 0 && (
+                      <div className="pt-2 border-t border-border-hairline space-y-1.5">
+                        <p className="text-[11px] font-semibold text-ink-muted">
+                          {lang === 'id' ? 'Riwayat Latihan Stasiun Ini' : 'Saved Runs for This Station'}
+                        </p>
+                        {osceAttempts
+                          .filter((a) => a.stationId === station.id)
+                          .slice(0, 3)
+                          .map((att) => (
+                            <div key={att.id} className="text-xs text-ink-secondary flex flex-wrap items-center justify-between gap-2">
+                              <span className="tabular-nums">
+                                {formatReadableDate(att.date, lang)} · <strong className="font-mono text-ink">{att.totalScore}/{att.maxScore}</strong> · {att.scores.globalRating.toUpperCase()} · {att.checklistDone}/{att.checklistTotal} cek
+                              </span>
+                              {att.note && <span className="italic text-ink-muted truncate max-w-[260px]">{att.note}</span>}
+                            </div>
+                          ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

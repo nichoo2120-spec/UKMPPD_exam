@@ -273,4 +273,276 @@ export const HIGH_YIELD_FLASHCARDS: FlashcardItem[] = [
       en: 'Exam clue: “temporary disruption of daily work” maps to moderate injury (Art 351).',
     },
   },
+  {
+    id: 'fc-hf-edema',
+    systemId: 'cardiovascular',
+    title: { id: 'Edema Paru Akut (LMNOP)', en: 'Acute Pulmonary Edema (LMNOP)' },
+    prompt: {
+      id: 'Sebutkan urutan awal tatalaksana edema paru akut kardiogenik dan obat yang dihindari saat syok/akut.',
+      en: 'Outline the immediate management steps for acute cardiogenic pulmonary edema and what to avoid.',
+    },
+    answer: {
+      id: 'Posisi duduk/semi-Fowler, Oksigen/CPAP, Nitrat SL/IV (bila TD sistolik cukup), Furosemid IV (diuretik loop), Morfin sangat selektif. Hindari beta-bloker baru saat dekompensata akut.',
+      en: 'Upright positioning, O2/CPAP, SL/IV nitrates (if BP permits), IV furosemide, and selective morphine. Avoid initiating beta-blockers during acute decompensation.',
+    },
+    memoryTip: {
+      id: 'Jika pasien hipotensi/dingin (cold & wet), hindari nitrat & furosemid agresif — pertimbangkan inotropik.',
+      en: 'If cold & wet (hypotensive), hold vasodilators/aggressive diuretics and consider inotropes.',
+    },
+  },
+  {
+    id: 'fc-tension-pnx',
+    systemId: 'respiratory',
+    title: { id: 'Pneumotoraks Tension', en: 'Tension Pneumothorax' },
+    prompt: {
+      id: 'Tanda klinis apa yang langsung menuntut dekompresi jarum tanpa menunggu foto toraks?',
+      en: 'Which clinical signs demand immediate needle decompression without waiting for a chest X-ray?',
+    },
+    answer: {
+      id: 'Sesak berat + syok (hipotensi) + distensi vena leher (JVD) + trakea deviasi ke sisi SEHAT + hipersonor & suara napas hilang di sisi sakit. Lakukan needle thoracostomy lalu WSD.',
+      en: 'Severe dyspnea + hypotension + JVD + tracheal deviation AWAY from affected side + hyperresonance & absent breath sounds. Perform needle thoracostomy then chest tube.',
+    },
+    memoryTip: {
+      id: 'Jangan pernah kirim pasien tension pneumothorax ke ruang radiologi!',
+      en: 'Never send an unstable tension pneumothorax patient to radiology first.',
+    },
+  },
+  {
+    id: 'fc-copd',
+    systemId: 'respiratory',
+    title: { id: 'Eksaserbasi PPOK (Target SpO2)', en: 'COPD Exacerbation (SpO2 Target)' },
+    prompt: {
+      id: 'Berapa target SpO2 dan 3 kriteria Anthonisen untuk indikasi antibiotik pada eksaserbasi PPOK?',
+      en: 'What is the target SpO2 and the 3 Anthonisen criteria for antibiotics in COPD exacerbation?',
+    },
+    answer: {
+      id: 'Target SpO2: 88–92%. Kriteria Anthonisen: (1) sesak bertambah, (2) volume sputum naik, (3) sputum purulen. Beri antibiotik bila ≥2 kriteria (salah satunya purulen) atau perlu ventilasi.',
+      en: 'Target SpO2: 88–92%. Anthonisen: (1) increased dyspnea, (2) increased sputum volume, (3) sputum purulence. Antibiotics if ≥2 (including purulence) or ventilated.',
+    },
+    memoryTip: {
+      id: 'PPOK + O2 100% = risiko retensi CO2 & koma hiperkapnia.',
+      en: 'Avoid over-oxygenating COPD patients to prevent hypercapnic respiratory failure.',
+    },
+  },
+  {
+    id: 'fc-gcs',
+    systemId: 'nervous',
+    title: { id: 'Glasgow Coma Scale (GCS)', en: 'Glasgow Coma Scale (GCS)' },
+    prompt: {
+      id: 'Sebutkan skor maksimal tiap komponen GCS dan batas indikasi intubasi proteksi jalan napas.',
+      en: 'List the max score per GCS component and the classic intubation cutoff.',
+    },
+    answer: {
+      id: 'Total 3–15: Eye (E1–4), Verbal (V1–5), Motor (M1–6). Cedera kepala ringan 13–15, sedang 9–12, berat ≤8. GCS ≤8 wajib proteksi jalan napas (intubasi).',
+      en: 'Total 3–15: Eye (4), Verbal (5), Motor (6). Mild 13–15, Moderate 9–12, Severe ≤8. Remember: "GCS 8, intubate."',
+    },
+    memoryTip: {
+      id: 'Urutan cepat: E-4, V-5, M-6 (angka naik berurutan 4-5-6!).',
+      en: 'Easy order: E=4, V=5, M=6 — sequential digits.',
+    },
+  },
+  {
+    id: 'fc-stroke-ct',
+    systemId: 'nervous',
+    title: { id: 'CT Kepala Stroke Akut', en: 'Acute Stroke Head CT & Window' },
+    prompt: {
+      id: 'Mengapa CT kepala non-kontras wajib dilakukan pertama pada stroke akut dan berapa window rtPA?',
+      en: 'Why is non-contrast head CT mandatory first in acute stroke, and what is the IV rtPA window?',
+    },
+    answer: {
+      id: 'CT non-kontras membedakan stroke perdarahan (hiperdens putih) vs iskemik (hipodens/sering normal awal). Window trombolisis IV alteplase umumnya ≤4,5 jam sejak onset terakhir normal.',
+      en: 'Non-contrast CT rapidly rules out hemorrhage (bright hyperdense) vs ischemic stroke. Standard IV alteplase window is ≤4.5 hours from last known well.',
+    },
+    memoryTip: {
+      id: 'Cek GDS juga pada semua suspek stroke (hipoglikemia bisa menyerupai stroke!).',
+      en: 'Always check fingerstick glucose — hypoglycemia mimics acute stroke.',
+    },
+  },
+  {
+    id: 'fc-typhoid',
+    systemId: 'gi',
+    title: { id: 'Antibiotik Demam Tifoid', en: 'Typhoid Fever Antibiotics' },
+    prompt: {
+      id: 'Apa pilihan antibiotik aman untuk demam tifoid pada ibu hamil dibanding dewasa tidak hamil?',
+      en: 'Compare safe typhoid antibiotics for pregnant vs non-pregnant adults.',
+    },
+    answer: {
+      id: 'Non-hamil: fluorokuinolon (siprofloksasin/levofloksasin), azitromisin, atau seftriakson. Hamil/anak: AMAN dengan seftriakson IV, amoksisilin, atau azitromisin (hindari kuinolon & kloramfenikol).',
+      en: 'Non-pregnant: fluoroquinolone, azithromycin, or ceftriaxone. Pregnancy/children: ceftriaxone, amoxicillin, or azithromycin (avoid fluoroquinolones & chloramphenicol).',
+    },
+    memoryTip: {
+      id: 'Kata kunci klinis tifoid: demam naik bertahap sore–malam, lidah kotor, bradikardia relatif.',
+      en: 'Cue: step-ladder fever, coated tongue, relative bradycardia (Faget sign).',
+    },
+  },
+  {
+    id: 'fc-pph',
+    systemId: 'reproductive',
+    title: { id: '4T Perdarahan Pascapersalinan (PPH)', en: '4Ts of Postpartum Hemorrhage' },
+    prompt: {
+      id: 'Sebutkan 4T penyebab PPH beserta contoh utamanya.',
+      en: 'Name the 4Ts of postpartum hemorrhage and their primary cause.',
+    },
+    answer: {
+      id: '1) Tone (atonia uteri — paling sering, ±70%), 2) Trauma (robekan serviks/perineum/ruptur uteri), 3) Tissue (retensio plasenta/sisa kotiledon), 4) Thrombin (koagulopati/DIC).',
+      en: '1) Tone (uterine atony — most common, ~70%), 2) Trauma (lacerations/rupture), 3) Tissue (retained placenta), 4) Thrombin (coagulopathy).',
+    },
+    memoryTip: {
+      id: 'Uterus lembek + plasenta lengkap + tidak ada robekan = langsung pikirkan Atonia Uteri (oksitosin + kompresi bimanual).',
+      en: 'Boggy uterus + intact placenta = uterine atony first.',
+    },
+  },
+  {
+    id: 'fc-vaginitis',
+    systemId: 'reproductive',
+    title: { id: 'Bedakan BV vs Trikomoniasis vs Kandida', en: 'BV vs Trichomoniasis vs Candida' },
+    prompt: {
+      id: 'Bandingkan keputihan, temuan mikroskopis, dan terapi utama pada BV, Trikomoniasis, dan Kandida.',
+      en: 'Compare discharge, microscopy, and first-line therapy across BV, Trich, and Candida.',
+    },
+    answer: {
+      id: 'BV: abu-abu amis, clue cells +, whiff +, pH >4,5 → Metronidazol 500 mg 2×1 (7 hr). Triko: kuning hijau berbusa, strawberry cervix, flagel motil → Metronidazol 2 g tunggal (+ pasangan). Kandida: putih menggumpal (cottage cheese), pseudohifa → Flukonazol 150 mg tunggal / mikonazol.',
+      en: 'BV: fishy gray, clue cells → Metronidazole 500 mg BID ×7d. Trich: frothy yellow-green, motile flagellates → Metronidazole 2 g SD (+ partner). Candida: thick white curds, pseudohyphae → Fluconazole 150 mg SD.',
+    },
+    memoryTip: {
+      id: 'Hanya Trikomoniasis yang wajib mengobati pasangan seksual secara rutin!',
+      en: 'Treat the sexual partner routinely in Trichomoniasis.',
+    },
+  },
+  {
+    id: 'fc-thyroid-preg',
+    systemId: 'endocrine',
+    title: { id: 'Hipertiroid dalam Kehamilan', en: 'Hyperthyroidism in Pregnancy' },
+    prompt: {
+      id: 'Kapan memakai PTU vs Metimazol selama kehamilan?',
+      en: 'When do you use PTU vs Methimazole across trimesters of pregnancy?',
+    },
+    answer: {
+      id: 'Trimester 1 (dan krisis tiroid): PTU. Trimester 2 & 3: beralih ke Metimazol (menurunkan risiko hepatotoksisitas PTU). RAI (iodium radioaktif) kontraindikasi mutlak.',
+      en: '1st trimester (and thyroid storm): PTU. 2nd & 3rd trimesters: switch to Methimazole (less hepatotoxicity). RAI is strictly contraindicated.',
+    },
+    memoryTip: {
+      id: 'Ingat "PTU = Pregnancy Trimester Un (1)"!',
+      en: 'Mnemonic: PTU = Pregnancy Trimester 1.',
+    },
+  },
+  {
+    id: 'fc-hypoglyc',
+    systemId: 'endocrine',
+    title: { id: 'Rule of 15 (Hipoglikemia)', en: 'Rule of 15 (Hypoglycemia)' },
+    prompt: {
+      id: 'Bagaimana tatalaksana hipoglikemia (<70 mg/dL) pada pasien sadar vs tidak sadar?',
+      en: 'How do you treat hypoglycemia (<70 mg/dL) in conscious vs unconscious patients?',
+    },
+    answer: {
+      id: 'Sadar & bisa menelan: 15–20 g karbohidrat sederhana oral → cek GDS ulang 15 menit (ulang bila masih <70). Tidak sadar: bolus IV D40% 25–50 mL (atau D50% / glukagon IM) lalu infus D10%.',
+      en: 'Conscious: 15–20 g fast oral carbs, recheck in 15 min. Unconscious: IV D40%/D50% bolus (or IM glucagon) followed by D10% infusion if needed.',
+    },
+    memoryTip: {
+      id: 'Trias Whipple: gejala hipoglikemia + GDS rendah + membaik setelah diberi glukosa.',
+      en: 'Whipple triad confirms true hypoglycemia.',
+    },
+  },
+  {
+    id: 'fc-mentzer',
+    systemId: 'hematology',
+    title: { id: 'Indeks Mentzer (ADB vs Talasemia)', en: 'Mentzer Index (IDA vs Thalassemia)' },
+    prompt: {
+      id: 'Bagaimana memakai Indeks Mentzer untuk membedakan anemia defisiensi besi dan trait talasemia?',
+      en: 'How does the Mentzer Index distinguish IDA from thalassemia trait?',
+    },
+    answer: {
+      id: 'Rumus: MCV / RBC (dalam juta/µL). >13 mengarah ke Anemia Defisiensi Besi (feritin rendah, TIBC tinggi). <13 mengarah ke Trait Talasemia (feritin normal/tinggi, target cell).',
+      en: 'Formula: MCV ÷ RBC (millions/µL). >13 favors Iron Deficiency Anemia (low ferritin, high TIBC). <13 favors Thalassemia Trait (normal/high ferritin, target cells).',
+    },
+    memoryTip: {
+      id: 'Bantu ingat: "IDA = Index Di Atas 13".',
+      en: 'Think: IDA is higher (>13); thalassemia has lots of small RBCs (<13).',
+    },
+  },
+  {
+    id: 'fc-nephrotic-nephritic',
+    systemId: 'renal',
+    title: { id: 'Sindrom Nefrotik vs Nefritik', en: 'Nephrotic vs Nephritic Syndrome' },
+    prompt: {
+      id: 'Sebutkan perbedaan utama klinis & urinalisis antara sindrom nefrotik dan nefritik.',
+      en: 'Contrast the core clinical and urinalysis findings of nephrotic vs nephritic syndrome.',
+    },
+    answer: {
+      id: 'Nefrotik: proteinuria masif (>3,5 g/hr), hipoalbuminemia, edema anasarka, hiperkolesterolemia (urin berbusa). Nefritik: hematuria dismorfik/cast eritrosit (urin cola), hipertensi, oliguria, edema ringan–sedang.',
+      en: 'Nephrotic: massive proteinuria (>3.5 g/d), hypoalbuminemia, anasarca, hyperlipidemia (foamy urine). Nephritic: hematuria/RBC casts (cola urine), hypertension, oliguria.',
+    },
+    memoryTip: {
+      id: 'NefroTik = Tinggi protein/lemak; NefriTik = Tiga H (Hematuria, Hipertensi, Hipo-C3 pada GNAPS).',
+      en: 'Nephrotic = protein leak; Nephritic = blood + BP.',
+    },
+  },
+  {
+    id: 'fc-parkland-shock',
+    systemId: 'musculoskeletal',
+    title: { id: 'Rumus Parkland (Luka Bakar)', en: 'Parkland Burn Formula' },
+    prompt: {
+      id: 'Bagaimana pembagian waktu cairan resusitasi Ringer Laktat pada rumus Parkland?',
+      en: 'How is Lactated Ringer’s fluid divided over 24 hours in the Parkland formula?',
+    },
+    answer: {
+      id: 'Total 24 jam = 4 mL × BB (kg) × %TBSA (hanya derajat 2 & 3). Berikan 50% pada 8 jam PERTAMA (dihitung sejak waktu kejadian!), dan 50% sisanya pada 16 jam berikutnya.',
+      en: 'Total 24h = 4 mL × kg × %TBSA (2nd/3rd degree only). Give 50% in the first 8 hours (from time of burn!) and 50% over the next 16 hours.',
+    },
+    memoryTip: {
+      id: 'Hitung 8 jam pertama dari saat KEBAKARAN, bukan saat tiba di IGD!',
+      en: 'Clock starts at time of burn injury, not hospital arrival.',
+    },
+  },
+  {
+    id: 'fc-scabies',
+    systemId: 'integumentary',
+    title: { id: 'Tatalaksana Skabies', en: 'Scabies Management' },
+    prompt: {
+      id: 'Apa 4 kunci tatalaksana skabies agar tidak kambuh kembali?',
+      en: 'What are the 4 essentials to cure scabies and prevent reinfestation?',
+    },
+    answer: {
+      id: '1) Permetrin 5% seluruh tubuh (diamkan 8–12 jam malam, ulang hari ke-7), 2) Obati semua kontak serumah/sekamar SERENTAK, 3) Cuci baju/sprei air panas & jemur, 4) Antihistamin bila gatal.',
+      en: '1) Permethrin 5% whole body overnight (repeat day 7), 2) Treat all close contacts simultaneously, 3) Hot-wash linens/clothing, 4) Antihistamines for itch.',
+    },
+    memoryTip: {
+      id: 'Gatal masih bisa menetap 2–4 minggu (post-scabetic itch) walau tungau sudah mati.',
+      en: 'Post-scabetic itch can persist 2–4 weeks after successful eradication.',
+    },
+  },
+  {
+    id: 'fc-conj-diff',
+    systemId: 'sense',
+    title: { id: 'Mata Merah: Visus Normal vs Menurun', en: 'Red Eye: Normal vs Reduced Acuity' },
+    prompt: {
+      id: 'Sebutkan contoh diagnosis mata merah dengan visus normal dibanding visus menurun.',
+      en: 'Group key red-eye causes by normal vs decreased visual acuity.',
+    },
+    answer: {
+      id: 'Visus NORMAL (SKDI 4A): konjungtivitis, episkleritis, perdarahan subkonjungtiva, pterigium. Visus MENURUN (rujuk/3B): keratitis/ulkus kornea, uveitis anterior, glaukoma sudut tertutup akut, endoftalmitis.',
+      en: 'NORMAL acuity: conjunctivitis, episcleritis, subconjunctival hemorrhage. DECREASED acuity (urgent!): keratitis/corneal ulcer, anterior uveitis, acute angle-closure glaucoma.',
+    },
+    memoryTip: {
+      id: 'Cek visus terlebih dahulu pada setiap keluhan mata merah!',
+      en: 'Always check visual acuity first for any red eye.',
+    },
+  },
+  {
+    id: 'fc-study-design',
+    systemId: 'publichealth',
+    title: { id: 'Cohort (RR) vs Case-Control (OR)', en: 'Cohort (RR) vs Case-Control (OR)' },
+    prompt: {
+      id: 'Kapan memilih desain Cohort vs Case-Control dan apa ukuran asosiasi masing-masing?',
+      en: 'When do you choose Cohort vs Case-Control, and what is each study’s association metric?',
+    },
+    answer: {
+      id: 'Cohort (maju dari paparan → penyakit): cocok untuk paparan langka, hitung Relative Risk (RR). Case-Control (mundur dari penyakit → paparan): cocok untuk penyakit langka, hitung Odds Ratio (OR).',
+      en: 'Cohort (exposure → outcome): best for rare exposures; reports Relative Risk (RR). Case-control (outcome → exposure): best for rare diseases; reports Odds Ratio (OR).',
+    },
+    memoryTip: {
+      id: 'Penyakit langka → Case-Control → Odds Ratio (OR).',
+      en: 'Rare disease → Case-Control → OR.',
+    },
+  },
 ];

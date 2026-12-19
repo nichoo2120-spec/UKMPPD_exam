@@ -107,12 +107,117 @@ export const BREAK_REMINDERS: BreakReminder[] = [
 ];
 
 export const CURATED_RESOURCES: ResourceItem[] = [
+  // Official Chapter Standards & Clinical Guideline PDFs
+  {
+    id: 'res-skdi-2024',
+    title: 'SKDI 2024 — Keputusan KKI No. 193/KKI/KEP/VIII/2024',
+    description: {
+      id: 'Standar Pendidikan Profesi Dokter Indonesia terbaru (menggantikan acuan lama) yang menjadi dasar cakupan bab & kompetensi UKMPPD.',
+      en: 'Latest Indonesian Medical Competency Standard (2024) defining all required chapters and competency levels for UKMPPD.',
+    },
+    url: 'https://paralegal.id',
+    category: 'guideline',
+    sourceType: 'official',
+  },
+  {
+    id: 'res-ppk-fktp',
+    title: 'PPK FKTP Kemenkes — KMK 1186/2022 & Perubahan 1936/2022 (PDF)',
+    description: {
+      id: 'Buku resmi Panduan Praktik Klinis Dokter di layanan primer (Puskesmas): diagnosis, terapi lini pertama, dan kriteria rujukan.',
+      en: 'Official Ministry of Health primary-care clinical guideline PDF: diagnostic criteria, first-line treatment, and referral rules.',
+    },
+    url: 'https://jdih.kemkes.go.id',
+    category: 'guideline',
+    sourceType: 'official',
+  },
+  {
+    id: 'res-perki',
+    title: 'PERKI — Pedoman Kardiovaskular Indonesia',
+    description: {
+      id: 'Rujukan cepat tata laksana ACS, hipertensi, aritmia, dan gagal jantung di Indonesia.',
+      en: 'Indonesian Heart Association guidelines covering ACS, hypertension, arrhythmias, and heart failure.',
+    },
+    url: 'https://www.inaheart.org',
+    category: 'guideline',
+    sourceType: 'official',
+    systemId: 'cardiovascular',
+  },
+  {
+    id: 'res-idai',
+    title: 'IDAI — Rekomendasi & Jadwal Imunisasi Anak',
+    description: {
+      id: 'Jadwal imunisasi terbaru dan pedoman klinis pediatri yang sangat sering muncul di soal CBT.',
+      en: 'Updated pediatric immunization schedule and clinical recommendations frequently tested on CBT.',
+    },
+    url: 'https://www.idai.or.id',
+    category: 'guideline',
+    sourceType: 'official',
+  },
+  {
+    id: 'res-skdi-2012-archive',
+    title: 'Arsip SKDI 2012 (Edisi Kedua) — Pembaca PDF',
+    description: {
+      id: 'Versi arsip klasik SKDI 2012 yang masih sering dirujuk oleh kampus kedokteran dan ringkasan catatan mahasiswa.',
+      en: 'Classic 2012 SKDI reference edition widely shared on student document readers and still referenced by many campuses.',
+    },
+    url: 'https://www.scribd.com',
+    category: 'guideline',
+    sourceType: 'community',
+  },
+
+  // Question Papers & Full 150-Question Tryout Portals
+  {
+    id: 'res-dokcbt',
+    title: 'dokCBT — Simulasi Tryout CBT & OSCE Real-Time',
+    description: {
+      id: 'Platform latihan CBT & OSCE mirip ujian asli dengan akses free trial, analisis per topik, dan checklist OSCE.',
+      en: 'Real-time CBT & OSCE exam simulator with free trial access, topic-level analytics, and OSCE checklists.',
+    },
+    url: 'https://dokcbt.com',
+    category: 'tryout',
+    sourceType: 'community',
+  },
+  {
+    id: 'res-sejawatidn',
+    title: 'Sejawat.idn — Free Try Out UKMPPD (150 Soal)',
+    description: {
+      id: 'Program tryout gratis berkala dengan format 150 soal berwaktu serta sesi pembahasan klinis.',
+      en: 'Periodic free 150-question timed UKMPPD mock tryouts paired with clinical review sessions.',
+    },
+    url: 'https://sejawatidn.com',
+    category: 'tryout',
+    sourceType: 'community',
+  },
+  {
+    id: 'res-ukomacademy',
+    title: 'UKOM Academy — Latihan Soal UKMPPD Online',
+    description: {
+      id: 'Latihan soal kasus klinis mandiri berbasis web untuk membiasakan kecepatan membaca vinyet CBT.',
+      en: 'Online self-paced clinical vignette practice to build reading speed and exam stamina for CBT.',
+    },
+    url: 'https://ukomacademy.com',
+    category: 'tryout',
+    sourceType: 'community',
+  },
+  {
+    id: 'res-eukmppd-app',
+    title: 'E-UKMPPD & UKMPPD Pedia (Aplikasi Android)',
+    description: {
+      id: 'Aplikasi latihan soal mobile di Google Play dengan fitur latihan gratis, statistik nilai, dan bank soal per sistem.',
+      en: 'Mobile practice apps on Google Play offering free workout questions, score tracking, and system-based drills.',
+    },
+    url: 'https://play.google.com/store/search?q=E-UKMPPD&c=apps',
+    category: 'tryout',
+    sourceType: 'community',
+  },
+
+  // Official Exam Portals
   {
     id: 'res-skdi',
-    title: 'Standar Kompetensi Dokter Indonesia (SKDI) — KKI',
+    title: 'Konsil Kedokteran Indonesia (KKI)',
     description: {
-      id: 'Rujukan resmi kompetensi klinis tingkat 1–4 yang menjadi dasar ruang lingkup soal UKMPPD.',
-      en: 'Official Indonesian Medical Council competency reference (levels 1–4) underlying the UKMPPD blueprint.',
+      id: 'Portal resmi penerbit standar kompetensi dokter Indonesia dan pengumuman regulasi profesi.',
+      en: 'Official portal publishing Indonesian medical competency standards and regulatory announcements.',
     },
     url: 'https://kki.go.id',
     category: 'official',
@@ -122,8 +227,8 @@ export const CURATED_RESOURCES: ResourceItem[] = [
     id: 'res-ukmppd-portal',
     title: 'Portal Resmi PNUKMPPD',
     description: {
-      id: 'Informasi jadwal nasional, panduan peserta, dan pengumuman resmi panitia ujian.',
-      en: 'National exam schedules, candidate handbooks, and official committee announcements.',
+      id: 'Informasi jadwal nasional, panduan peserta resmi, dan pengumuman panitia ujian UKMPPD.',
+      en: 'National exam schedules, official candidate handbooks, and announcements from the exam committee.',
     },
     url: 'https://pnukmppd.kemdikbud.go.id',
     category: 'official',
@@ -131,47 +236,14 @@ export const CURATED_RESOURCES: ResourceItem[] = [
   },
   {
     id: 'res-kemenkes',
-    title: 'PPK Kemenkes RI & Layanan Primer',
+    title: 'Kementerian Kesehatan RI (Kemenkes)',
     description: {
-      id: 'Panduan Praktik Klinis dokter di fasilitas pelayanan kesehatan tingkat pertama (Puskesmas).',
-      en: 'Ministry of Health clinical practice guidelines for primary care physicians (Puskesmas).',
+      id: 'Pusat kebijakan, pedoman nasional penyakit prioritas (TB, HIV, malaria, KIA), dan pembaruan layanan primer.',
+      en: 'National policies, priority disease guidelines (TB, HIV, malaria, maternal-child), and primary-care updates.',
     },
     url: 'https://www.kemkes.go.id',
-    category: 'guideline',
+    category: 'official',
     sourceType: 'official',
-  },
-  {
-    id: 'res-perki',
-    title: 'PERKI — Pedoman Kardiovaskular Indonesia',
-    description: {
-      id: 'Rujukan cepat tata laksana ACS, hipertensi, dan gagal jantung di Indonesia.',
-      en: 'Indonesian Heart Association guidelines covering ACS, hypertension, and heart failure.',
-    },
-    url: 'https://www.inaheart.org',
-    category: 'guideline',
-    sourceType: 'official',
-  },
-  {
-    id: 'res-idai',
-    title: 'IDAI — Rekomendasi & Imunisasi Anak',
-    description: {
-      id: 'Jadwal imunisasi terbaru dan pedoman klinis pediatri yang sering muncul di CBT.',
-      en: 'Updated pediatric immunization schedule and clinical recommendations frequently tested on CBT.',
-    },
-    url: 'https://www.idai.or.id',
-    category: 'guideline',
-    sourceType: 'official',
-  },
-  {
-    id: 'res-to-checklist',
-    title: 'Panduan Strategi Tryout & Catatan FR (Komunitas)',
-    description: {
-      id: 'Catatan cara merangkum Field Report (FR) dan latihan tryout tidak resmi secara efektif. Gunakan sebagai latihan mandiri.',
-      en: 'Community tips for organizing unofficial tryout sets (TO) and Field Report (FR) notes for self-practice only.',
-    },
-    url: 'https://pubmed.ncbi.nlm.nih.gov',
-    category: 'tryout',
-    sourceType: 'community',
   },
 ];
 

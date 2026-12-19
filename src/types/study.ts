@@ -4,15 +4,22 @@ export type ThemeMode = 'light' | 'dark';
 
 export type TabId =
   | 'dashboard'
+  | 'planner'
   | 'syllabus'
+  | 'cheatSheets'
   | 'flashcards'
+  | 'cbtDrill'
   | 'osce'
+  | 'videos'
+  | 'calculators'
   | 'tryoutLog'
   | 'errorLog'
   | 'focusTimer'
   | 'resources';
 
 export type ConfidenceStatus = 'unrated' | 'red' | 'amber' | 'green';
+
+export type SkdiLevel = '4A' | '3B' | '3A' | '2' | '1';
 
 export interface BilingualText {
   id: string;
@@ -24,6 +31,7 @@ export interface SyllabusChapter {
   systemId: string;
   title: BilingualText;
   highYieldNote: BilingualText;
+  skdiLevel?: SkdiLevel;
 }
 
 export interface SyllabusSystem {
@@ -40,9 +48,17 @@ export type OsceCategory =
   | 'counseling'
   | 'procedure';
 
+export type OsceChecklistSection =
+  | 'history'
+  | 'exam'
+  | 'workup'
+  | 'diagnosis'
+  | 'management'
+  | 'communication';
+
 export interface OsceChecklistItem {
   id: string;
-  section: 'history' | 'exam' | 'management' | 'communication';
+  section: OsceChecklistSection;
   label: BilingualText;
 }
 
@@ -59,12 +75,41 @@ export interface OsceStation {
   checklist: OsceChecklistItem[];
 }
 
+export interface OsceRubricScores {
+  anamnesis: number;
+  physicalExam: number;
+  diagnosis: number;
+  management: number;
+  communication: number;
+  professionalism: number;
+  globalRating: 'fail' | 'borderline' | 'pass' | 'superior';
+}
+
+export interface OsceAttempt {
+  id: string;
+  stationId: string;
+  date: string;
+  durationSeconds: number;
+  checklistDone: number;
+  checklistTotal: number;
+  totalScore: number;
+  maxScore: number;
+  scores: OsceRubricScores;
+  note: string;
+}
+
 export type MistakeType =
   | 'concept'
   | 'careless'
   | 'misread'
   | 'management'
   | 'pharmacology';
+
+export interface SpacedReviewMeta {
+  intervalDays: number;
+  dueDate: string;
+  reps: number;
+}
 
 export interface ErrorLogEntry {
   id: string;
@@ -74,6 +119,7 @@ export interface ErrorLogEntry {
   takeaway: string;
   sourceNote: string;
   createdAt: string;
+  review?: SpacedReviewMeta;
 }
 
 export interface TryoutScoreEntry {
@@ -95,6 +141,43 @@ export interface FlashcardItem {
   prompt: BilingualText;
   answer: BilingualText;
   memoryTip: BilingualText;
+  isCustom?: boolean;
+}
+
+export type VideoExamSection =
+  | 'exam_strategy'
+  | 'osce_guide'
+  | 'physical_exam'
+  | 'diagnostics'
+  | 'high_yield';
+
+export interface StudyVideo {
+  id: string;
+  youtubeId: string;
+  title: string;
+  channel: string;
+  language: Language;
+  systemId: string | 'general';
+  examSection: VideoExamSection;
+  description: BilingualText;
+  isCustom?: boolean;
+}
+
+export interface CbtQuestion {
+  id: string;
+  systemId: string;
+  skdiLevel: SkdiLevel;
+  vignette: BilingualText;
+  options: [BilingualText, BilingualText, BilingualText, BilingualText, BilingualText];
+  correctIndex: number;
+  rationale: BilingualText;
+  mistakeHint: MistakeType;
+}
+
+export interface PlannerConfig {
+  hoursPerDay: number;
+  restDayOfWeek: number; // 0 = Sun, 6 = Sat
+  examWeekChecklist: Record<string, boolean>;
 }
 
 export type ResourceCategory =
@@ -110,6 +193,7 @@ export interface ResourceItem {
   url: string;
   category: ResourceCategory;
   sourceType: 'official' | 'community' | 'personal';
+  systemId?: string;
   isCustom?: boolean;
 }
 
@@ -136,6 +220,38 @@ export interface PomodoroState {
   completedSessionsToday: number;
   lastSessionDate: string;
   totalMinutesToday: number;
+  dailyLog?: Record<string, number>;
+}
+
+export interface DailyPlanState {
+  date: string;
+  topicIds: string[];
+  completedIds: Record<string, boolean>;
+  rotationOffset: number;
+}
+
+export interface Skdi4aCheatSheet {
+  id: string;
+  systemId: string;
+  title: BilingualText;
+  subtitle?: BilingualText;
+  keywords: BilingualText;
+  goldStandard: BilingualText;
+  firstLineTherapy: BilingualText;
+  redFlags: BilingualText;
+}
+
+export interface StreakState {
+  activeDates: string[];
+  longestStreak: number;
+  lastCelebratedMilestone: number;
+  lastCelebratedDate: string;
+}
+
+export interface ExamCountdownItem {
+  id: string;
+  label: string;
+  date: string;
 }
 
 export interface StudyState {
@@ -145,14 +261,23 @@ export interface StudyState {
   customNotes: CustomNote[];
   cbtDate: string;
   osceDate: string;
+  extraExams?: ExamCountdownItem[];
   chapterStatuses: Record<string, ConfidenceStatus>;
   flashcardStatuses: Record<string, FlashcardMastery>;
+  flashcardReviews: Record<string, SpacedReviewMeta>;
+  customFlashcards: FlashcardItem[];
   osceChecks: Record<string, boolean>;
   osceWarningBell: boolean;
+  osceAttempts: OsceAttempt[];
   tryoutLogs: TryoutScoreEntry[];
   errorLogs: ErrorLogEntry[];
   customResources: ResourceItem[];
+  customVideos: StudyVideo[];
+  watchedVideoIds: Record<string, boolean>;
+  planner: PlannerConfig;
   lastVisitedSystemId: string;
   pomodoro: PomodoroState;
+  dailyPlan?: DailyPlanState;
+  streak?: StreakState;
   soundEnabled: boolean;
 }

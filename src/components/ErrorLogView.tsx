@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Plus, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, Plus, Search, Trash2 } from 'lucide-react';
 import type { ErrorLogEntry, Language, MistakeType } from '../types/study';
 import type { TranslationDict } from '../data/translations';
 import { SYLLABUS_SYSTEMS } from '../data/syllabus';
-import { filterErrorLogs } from '../utils/studyLogic';
+import { filterErrorLogs, formatReadableDate, getTodayIsoDate } from '../utils/studyLogic';
+import { isDueTodayOrOverdue } from '../utils/clinicalLogic';
 
 interface ErrorLogViewProps {
   lang: Language;
@@ -11,6 +12,7 @@ interface ErrorLogViewProps {
   entries: ErrorLogEntry[];
   onAddEntry: (entry: Omit<ErrorLogEntry, 'id' | 'createdAt'>) => void;
   onDeleteEntry: (id: string) => void;
+  onMarkReviewed: (id: string) => void;
 }
 
 const MISTAKE_TYPES: MistakeType[] = [
@@ -27,6 +29,7 @@ export function ErrorLogView({
   entries,
   onAddEntry,
   onDeleteEntry,
+  onMarkReviewed,
 }: ErrorLogViewProps) {
   const [topic, setTopic] = useState('');
   const [systemId, setSystemId] = useState(SYLLABUS_SYSTEMS[0].id);
@@ -272,6 +275,8 @@ export function ErrorLogView({
             <div className="bg-surface border border-border-hairline rounded-xl divide-y divide-border-hairline">
               {filtered.map((entry) => {
                 const sys = SYLLABUS_SYSTEMS.find((s) => s.id === entry.systemId);
+                const today = getTodayIsoDate();
+                const isDue = isDueTodayOrOverdue(entry.review, today);
                 return (
                   <article key={entry.id} className="p-5 space-y-2.5">
                     <div className="flex items-start justify-between gap-4">
@@ -282,16 +287,34 @@ export function ErrorLogView({
                         <p className="text-xs text-ink-muted">
                           {sys?.title[lang] ?? entry.systemId} · {t.mistakeTypes[entry.mistakeType]}
                           {entry.createdAt ? ` · ${formatEntryDate(entry.createdAt)}` : ''}
+                          {entry.review && (
+                            <span className={isDue ? ' text-status-amber font-medium' : ' text-status-green'}>
+                              {' '}· {isDue
+                                ? (lang === 'id' ? 'Jatuh tempo hari ini' : 'Due today')
+                                : `${lang === 'id' ? 'Ulang:' : 'Next:'} ${formatReadableDate(entry.review.dueDate, lang)}`}
+                            </span>
+                          )}
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteEntry(entry.id)}
-                        aria-label={`${t.deleteEntry}: ${entry.topic}`}
-                        className="p-2 rounded-md text-ink-muted hover:text-status-red hover:bg-status-red-soft transition-colors shrink-0 cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => onMarkReviewed(entry.id)}
+                          aria-label={`${lang === 'id' ? 'Sudah diulas:' : 'Mark reviewed:'} ${entry.topic}`}
+                          title={lang === 'id' ? 'Tandai sudah diulas (jadwalkan ulang otomatis)' : 'Mark reviewed (schedule next spaced review)'}
+                          className="p-2 rounded-md text-ink-muted hover:text-status-green hover:bg-status-green-soft transition-colors cursor-pointer"
+                        >
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteEntry(entry.id)}
+                          aria-label={`${t.deleteEntry}: ${entry.topic}`}
+                          className="p-2 rounded-md text-ink-muted hover:text-status-red hover:bg-status-red-soft transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                     <p className="text-sm text-ink-secondary leading-relaxed">
                       {entry.takeaway}

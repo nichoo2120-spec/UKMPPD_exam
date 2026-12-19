@@ -5,13 +5,21 @@ export interface TranslationDict {
   appSubtitle: string;
   navLabel: string;
   tabDashboard: string;
+  tabPlanner: string;
   tabSyllabus: string;
+  tabCheatSheets: string;
   tabFlashcards: string;
+  tabCbtDrill: string;
   tabOsce: string;
+  tabVideos: string;
+  tabCalculators: string;
   tabTryoutLog: string;
   tabErrorLog: string;
   tabFocusTimer: string;
   tabResources: string;
+  navGroupStudy: string;
+  navGroupPractice: string;
+  navGroupReview: string;
   langToggleLabel: string;
   savedLocally: string;
   lightMode: string;
@@ -42,6 +50,12 @@ export interface TranslationDict {
   todayLabel: string;
   daysAgo: string;
   dateNotSet: string;
+  nextExamsLabel: string;
+  addExamLabel: string;
+  addButton: string;
+  examNamePlaceholder: string;
+  removeExamAria: string;
+  defaultMayExamLabel: string;
   overallProgress: string;
   chaptersReviewed: string;
   systemsOverview: string;
@@ -122,6 +136,8 @@ export interface TranslationDict {
   hideStation: string;
   sectionHistory: string;
   sectionExam: string;
+  sectionWorkup: string;
+  sectionDiagnosis: string;
   sectionManagement: string;
   sectionCommunication: string;
   allCategories: string;
@@ -245,13 +261,21 @@ export const translations: Record<Language, TranslationDict> = {
     appSubtitle: 'Persiapan CBT & OSCE',
     navLabel: 'Menu Belajar',
     tabDashboard: 'Beranda',
+    tabPlanner: 'Rencana Belajar',
     tabSyllabus: 'Silabus SKDI',
+    tabCheatSheets: 'Ringkasan 4A',
     tabFlashcards: 'Kartu Cepat',
+    tabCbtDrill: 'Latihan CBT',
     tabOsce: 'Latihan OSCE',
+    tabVideos: 'Video Belajar',
+    tabCalculators: 'Kalkulator & Lab',
     tabTryoutLog: 'Skor Tryout',
     tabErrorLog: 'Salah Kaprah',
     tabFocusTimer: 'Timer Fokus',
-    tabResources: 'Sumber Belajar',
+    tabResources: 'Pustaka & Soal',
+    navGroupStudy: 'Belajar',
+    navGroupPractice: 'Latihan & Alat',
+    navGroupReview: 'Evaluasi',
     langToggleLabel: 'Pilih bahasa antarmuka',
     savedLocally: 'Tersimpan otomatis di perangkat ini',
     lightMode: 'Mode Terang',
@@ -282,6 +306,12 @@ export const translations: Record<Language, TranslationDict> = {
     todayLabel: 'Hari ini',
     daysAgo: 'hari lalu',
     dateNotSet: 'Belum diatur',
+    nextExamsLabel: 'Ujian Berikutnya',
+    addExamLabel: 'Tambah ujian',
+    addButton: 'Tambah',
+    examNamePlaceholder: 'Nama ujian (mis. CBT Mei, OSCE Mei)',
+    removeExamAria: 'Hapus ujian',
+    defaultMayExamLabel: 'Ujian Mei',
     overallProgress: 'Kesiapan Silabus',
     chaptersReviewed: 'topik ditinjau',
     systemsOverview: 'Ringkasan 13 Sistem SKDI',
@@ -360,9 +390,11 @@ export const translations: Record<Language, TranslationDict> = {
     showStation: 'Buka detail stasiun',
     hideStation: 'Tutup detail stasiun',
     sectionHistory: 'Anamnesis',
-    sectionExam: 'Pemeriksaan Fisik & Penunjang',
-    sectionManagement: 'Diagnosis & Tatalaksana',
-    sectionCommunication: 'Komunikasi & Profesionalisme',
+    sectionExam: 'Pemeriksaan Fisik',
+    sectionWorkup: 'Pemeriksaan Penunjang',
+    sectionDiagnosis: 'Diagnosis',
+    sectionManagement: 'Tatalaksana & Resep',
+    sectionCommunication: 'Edukasi',
     allCategories: 'Semua Kategori',
     categories: {
       anamnesis: 'Anamnesis',
@@ -442,35 +474,35 @@ export const translations: Record<Language, TranslationDict> = {
     switchToFocus: 'Kembali Fokus',
     quietModeNote: 'Berjalan lokal di browser tanpa notifikasi mengganggu.',
 
-    resourcesHeading: 'Gudang Sumber Belajar',
+    resourcesHeading: 'Pustaka & Bank Soal',
     resourcesLead:
-      'Kumpulan tautan pedoman resmi SKDI, PPK Kemenkes, referensi latihan komunitas, serta penanda PDF pribadi.',
+      'Semua pedoman bab resmi (SKDI & PPK Kemenkes), portal latihan soal CBT/OSCE 150 soal, dan PDF pribadimu tertata rapi di satu tempat.',
     disclaimerTitle: 'Catatan Penting Soal Tryout & PDF',
     disclaimerBody:
-      'Naskah asli UKMPPD bersifat rahasia dan tidak dipublikasikan secara resmi oleh panitia nasional. Paket tryout (TO) maupun catatan Field Report (FR) komunitas hanya digunakan sebagai latihan mandiri dan bukan dokumen ujian resmi.',
-    addBookmarkTitle: 'Tambah Penanda Pribadi',
-    bookmarkNameLabel: 'Judul Sumber / PDF',
-    bookmarkNamePlaceholder: 'Mis. Rangkuman EKG & ACS',
+      'Naskah asli UKMPPD bersifat rahasia dan tidak dipublikasikan secara resmi oleh panitia nasional. Gunakan pedoman resmi (SKDI 2024 & PPK FKTP) untuk materi bab, lalu pakai latihan tryout gratis/komunitas sebagai simulasi mandiri.',
+    addBookmarkTitle: 'Simpan PDF / Link Sendiri',
+    bookmarkNameLabel: 'Judul PDF / Soal',
+    bookmarkNamePlaceholder: 'Mis. Modul Kardio PDF atau Soal TO Kampus',
     bookmarkUrlLabel: 'Tautan URL (https://...)',
-    bookmarkUrlPlaceholder: 'https://...',
+    bookmarkUrlPlaceholder: 'https://drive.google.com/...',
     bookmarkDescLabel: 'Catatan singkat (opsional)',
-    bookmarkDescPlaceholder: 'Mis. Bab 3–4 untuk ulangan akhir pekan',
-    bookmarkCategoryLabel: 'Kategori',
-    addBookmarkButton: 'Simpan Penanda',
+    bookmarkDescPlaceholder: 'Mis. Bab 3–4 atau paket tryout Mei',
+    bookmarkCategoryLabel: 'Bagian',
+    addBookmarkButton: 'Simpan ke Pustaka',
     invalidUrlError: 'Masukkan tautan valid yang diawali https:// atau http://.',
     missingBookmarkFields: 'Mohon isi judul dan tautan sumber terlebih dahulu.',
-    openLink: 'Buka tautan',
+    openLink: 'Buka',
     deleteBookmark: 'Hapus',
     badgeOfficial: 'Resmi',
-    badgeCommunity: 'Komunitas / Tidak Resmi',
-    badgePersonal: 'Pribadi',
+    badgeCommunity: 'Latihan / Komunitas',
+    badgePersonal: 'PDF Saya',
     allResourceCategories: 'Semua',
-    noResourcesMatch: 'Belum ada sumber di kategori ini.',
+    noResourcesMatch: 'Belum ada sumber di bagian ini.',
     resourceCategories: {
-      official: 'Dokumen Resmi',
-      guideline: 'Pedoman Klinis',
-      tryout: 'Tryout & Catatan FR',
-      personal: 'Penanda Pribadi',
+      official: 'Portal Resmi',
+      guideline: 'Bab & Pedoman PDF',
+      tryout: 'Soal & Tryout',
+      personal: 'PDF Saya',
     },
 
     settingsTitle: 'Pengaturan & Backup Data',
@@ -484,8 +516,8 @@ export const translations: Record<Language, TranslationDict> = {
     addCustomNote: 'Tambah Pesan',
     backupTitle: 'Ekspor & Impor Backup',
     backupLead: 'Semua progres tersimpan lokal di browser ini. Unduh berkas JSON sesekali untuk cadangan aman.',
-    exportBackup: 'Unduh Backup (.json)',
-    importBackup: 'Pulihkan dari Backup',
+    exportBackup: 'Ekspor Data (.json)',
+    importBackup: 'Impor Data (.json)',
     importSuccess: 'Data backup berhasil dipulihkan.',
     importError: 'Berkas backup tidak valid atau rusak.',
     resetProgressTitle: 'Mulai Ulang Data',
@@ -499,13 +531,21 @@ export const translations: Record<Language, TranslationDict> = {
     appSubtitle: 'CBT & OSCE Preparation',
     navLabel: 'Study Navigation',
     tabDashboard: 'Dashboard',
+    tabPlanner: 'Study Plan',
     tabSyllabus: 'SKDI Syllabus',
+    tabCheatSheets: 'SKDI 4A Sheets',
     tabFlashcards: 'Flashcards',
+    tabCbtDrill: 'CBT Drill',
     tabOsce: 'OSCE Drills',
+    tabVideos: 'Video Library',
+    tabCalculators: 'Calculators & Labs',
     tabTryoutLog: 'Tryout Log',
     tabErrorLog: 'Error Log',
     tabFocusTimer: 'Focus Timer',
-    tabResources: 'Resource Vault',
+    tabResources: 'Library & Papers',
+    navGroupStudy: 'Study',
+    navGroupPractice: 'Practice & Tools',
+    navGroupReview: 'Review',
     langToggleLabel: 'Select interface language',
     savedLocally: 'Saved automatically on this device',
     lightMode: 'Light Mode',
@@ -536,6 +576,12 @@ export const translations: Record<Language, TranslationDict> = {
     todayLabel: 'Today',
     daysAgo: 'days ago',
     dateNotSet: 'Not set',
+    nextExamsLabel: 'Upcoming Exams',
+    addExamLabel: 'Add exam',
+    addButton: 'Add',
+    examNamePlaceholder: 'Exam name (e.g. May CBT, May OSCE)',
+    removeExamAria: 'Remove exam',
+    defaultMayExamLabel: 'May Exam',
     overallProgress: 'Syllabus Readiness',
     chaptersReviewed: 'topics reviewed',
     systemsOverview: '13 SKDI Systems Overview',
@@ -614,9 +660,11 @@ export const translations: Record<Language, TranslationDict> = {
     showStation: 'Open station details',
     hideStation: 'Hide station details',
     sectionHistory: 'History Taking',
-    sectionExam: 'Physical Exam & Workup',
-    sectionManagement: 'Diagnosis & Management',
-    sectionCommunication: 'Communication & Professionalism',
+    sectionExam: 'Physical Exam',
+    sectionWorkup: 'Investigations',
+    sectionDiagnosis: 'Diagnosis',
+    sectionManagement: 'Management & Rx',
+    sectionCommunication: 'Education & Counseling',
     allCategories: 'All Categories',
     categories: {
       anamnesis: 'History Taking',
@@ -696,35 +744,35 @@ export const translations: Record<Language, TranslationDict> = {
     switchToFocus: 'Back to Focus',
     quietModeNote: 'Runs locally in your browser without disruptive alerts.',
 
-    resourcesHeading: 'Resource Vault',
+    resourcesHeading: 'Library & Question Papers',
     resourcesLead:
-      'Organized links to official SKDI references, Indonesian clinical guidelines, community tryout notes, and personal PDF bookmarks.',
-    disclaimerTitle: 'Official vs. Community Exam Material',
+      'Official chapter standards (SKDI & Kemenkes PPK), full 150-question CBT/OSCE practice sites, and your own saved PDFs neatly organized in one place.',
+    disclaimerTitle: 'Official vs. Practice Exam Material',
     disclaimerBody:
-      'Official UKMPPD exam papers are strictly confidential and not publicly archived by the national committee. Community tryout packets (TO) and Field Reports (FR) are for practice only and do not represent official released exams.',
-    addBookmarkTitle: 'Add Personal Bookmark',
-    bookmarkNameLabel: 'Title / PDF Name',
-    bookmarkNamePlaceholder: 'e.g., ECG & ACS Quick Sheet',
+      'Official UKMPPD exam papers are confidential and not publicly released as PDFs. Use the official SKDI 2024 and PPK FKTP guidelines for chapter content, and use the tryout portals below for full mock exam practice.',
+    addBookmarkTitle: 'Save Your Own PDF / Link',
+    bookmarkNameLabel: 'PDF / Paper Title',
+    bookmarkNamePlaceholder: 'e.g., Cardiology Chapter PDF or Campus Tryout',
     bookmarkUrlLabel: 'URL Link (https://...)',
-    bookmarkUrlPlaceholder: 'https://...',
+    bookmarkUrlPlaceholder: 'https://drive.google.com/...',
     bookmarkDescLabel: 'Short note (optional)',
-    bookmarkDescPlaceholder: 'e.g., Chapters 3–4 for weekend review',
-    bookmarkCategoryLabel: 'Category',
-    addBookmarkButton: 'Save Bookmark',
+    bookmarkDescPlaceholder: 'e.g., Chapters 3–4 or May exam mock set',
+    bookmarkCategoryLabel: 'Section',
+    addBookmarkButton: 'Save to Library',
     invalidUrlError: 'Please enter a valid link starting with https:// or http://.',
     missingBookmarkFields: 'Please provide both a title and a URL.',
-    openLink: 'Open link',
+    openLink: 'Open',
     deleteBookmark: 'Delete',
     badgeOfficial: 'Official',
-    badgeCommunity: 'Community / Unofficial',
-    badgePersonal: 'Personal',
+    badgeCommunity: 'Practice / Community',
+    badgePersonal: 'My PDF',
     allResourceCategories: 'All',
-    noResourcesMatch: 'No resources in this category yet.',
+    noResourcesMatch: 'No items in this section yet.',
     resourceCategories: {
-      official: 'Official References',
-      guideline: 'Clinical Guidelines',
-      tryout: 'Tryouts & FR Notes',
-      personal: 'Personal Bookmarks',
+      official: 'Official Portals',
+      guideline: 'Chapters & PDFs',
+      tryout: 'Question Papers & TO',
+      personal: 'My PDFs',
     },
 
     settingsTitle: 'Settings & Backup',
@@ -738,8 +786,8 @@ export const translations: Record<Language, TranslationDict> = {
     addCustomNote: 'Add Note',
     backupTitle: 'Export & Import Backup',
     backupLead: 'All progress lives locally in this browser. Download a JSON file occasionally for safekeeping.',
-    exportBackup: 'Download Backup (.json)',
-    importBackup: 'Restore from Backup',
+    exportBackup: 'Export Data (.json)',
+    importBackup: 'Import Data (.json)',
     importSuccess: 'Backup restored successfully.',
     importError: 'Invalid or corrupted backup file.',
     resetProgressTitle: 'Reset Progress',

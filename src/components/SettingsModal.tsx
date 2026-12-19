@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Download, Moon, Plus, Sun, Trash2, Upload, X } from 'lucide-react';
+import { Download, FileText, Moon, Plus, Sun, Trash2, Upload, X } from 'lucide-react';
 import type { CustomNote, StudyState, ThemeMode } from '../types/study';
 import type { TranslationDict } from '../data/translations';
 import { validateBackupJson } from '../utils/studyLogic';
@@ -203,6 +203,7 @@ export function SettingsModal({
             <button
               type="button"
               onClick={handleExport}
+              data-testid="export-backup-btn"
               className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:border-teal-primary hover:text-teal-primary transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
@@ -211,11 +212,21 @@ export function SettingsModal({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
+              data-testid="import-backup-btn"
               className="inline-flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink hover:border-teal-primary hover:text-teal-primary transition-colors cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t.importBackup}</span>
             </button>
+            <a
+              href="/Ruang-Belajar-UKMPPD-Summary.pdf"
+              download="Ruang-Belajar-UKMPPD-Summary.pdf"
+              data-testid="download-summary-pdf"
+              className="inline-flex items-center gap-2 rounded-lg border border-teal-primary/40 bg-teal-soft px-3.5 py-2 text-xs font-semibold text-teal-primary hover:bg-teal-primary hover:text-white transition-colors cursor-pointer"
+            >
+              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{state.language === 'id' ? 'Unduh PDF Ringkasan' : 'Download Summary PDF'}</span>
+            </a>
             <input
               ref={fileInputRef}
               type="file"
