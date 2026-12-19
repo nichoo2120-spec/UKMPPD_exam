@@ -1,3 +1,4 @@
+import { ADDITIONAL_OSCE } from './osceExpansion';
 import type { OsceStation } from '../types/study';
 
 export const OSCE_STATIONS: OsceStation[] = [
@@ -458,4 +459,5 @@ export const OSCE_STATIONS: OsceStation[] = [
       { id: 'eth-5', section: 'management', label: { id: 'Pastikan dokumentasi tertulis & tanda tangan saksi sebelum tindakan', en: 'Confirm written documentation and witness signature before procedure' } },
     ],
   },
+  ...ADDITIONAL_OSCE,
 ];

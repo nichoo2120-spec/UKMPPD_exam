@@ -72,6 +72,7 @@ export interface OsceStation {
   scenario: BilingualText;
   task: BilingualText;
   samplePhrasing: BilingualText;
+  source?: { label: string; url: string };
   checklist: OsceChecklistItem[];
 }
 
@@ -166,7 +167,8 @@ export interface StudyVideo {
 export interface CbtQuestion {
   id: string;
   systemId: string;
-  skdiLevel: SkdiLevel;
+  skdiLevel?: SkdiLevel;
+  source?: { label: string; url: string };
   vignette: BilingualText;
   options: [BilingualText, BilingualText, BilingualText, BilingualText, BilingualText];
   correctIndex: number;

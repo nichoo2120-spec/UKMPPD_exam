@@ -321,6 +321,7 @@ export function DashboardView({
             </button>
           </div>
 
+          <p className="text-xs text-ink-muted">{lang === 'id' ? 'Tanggal target pribadi (bukan jadwal resmi). Perbarui setelah pengumuman panitia atau kampus.' : 'Personal target dates (not official exam dates). Update after the official announcement.'} <a href="https://manajemenpdpd.kemdiktisaintek.go.id/" className="text-teal-primary underline" target="_blank" rel="noopener noreferrer">{lang === 'id' ? 'Portal resmi' : 'Official portal'}</a></p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="pt-2 border-t border-border-hairline space-y-2">
               <p className="text-xs font-semibold text-ink-muted">{t.cbtLabel}</p>

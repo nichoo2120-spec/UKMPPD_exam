@@ -732,7 +732,7 @@ export default function App() {
           )}
 
           {activeTab === 'cbtDrill' && (
-            <CbtDrillView lang={lang} onSendToErrorLog={handleAddErrorLog} />
+            <CbtDrillView lang={lang} onSendToErrorLog={handleAddErrorLog} onSaveResult={handleAddTryoutLog} />
           )}
 
           {activeTab === 'osce' && (

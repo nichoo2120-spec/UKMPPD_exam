@@ -368,7 +368,7 @@ export const translations: Record<Language, TranslationDict> = {
 
     osceHeading: 'Latihan Stasiun OSCE',
     osceLead:
-      '14 stasiun lengkap mencakup seluruh 13 sistem SKDI dengan timer ujian, pengingat 2 menit terakhir, dan daftar periksa siap cetak.',
+      'Stasiun latihan mencakup 13 sistem belajar dengan timer ujian, pengingat 2 menit terakhir, dan daftar periksa siap cetak.',
     stationTimerTitle: 'Timer Stasiun',
     preset15: '15 menit',
     preset10: '10 menit',
@@ -638,7 +638,7 @@ export const translations: Record<Language, TranslationDict> = {
 
     osceHeading: 'OSCE Station Drills',
     osceLead:
-      '14 stations covering all 13 SKDI organ systems with a built-in exam timer, 2-minute warning bell, and print-ready checklists.',
+      'Practice stations across 13 study systems with a built-in exam timer, 2-minute warning bell, and print-ready checklists.',
     stationTimerTitle: 'Station Timer',
     preset15: '15 min',
     preset10: '10 min',

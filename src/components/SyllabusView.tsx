@@ -46,7 +46,7 @@ export function SyllabusView({
   const [query, setQuery] = useState('');
   const [systemFilter, setSystemFilter] = useState<string>(focusedSystemId || 'all');
   const [statusFilter, setStatusFilter] = useState<'all' | ConfidenceStatus>('all');
-  const [levelFilter, setLevelFilter] = useState<'all' | SkdiLevel>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | 'mixed' | SkdiLevel>('all');
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const [expanded, setExpanded] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {};
@@ -115,6 +115,7 @@ export function SyllabusView({
         </h1>
         <p className="text-[15px] text-ink-secondary max-w-2xl">
           {t.syllabusLead}
+          <br />{lang === 'id' ? 'Level mengacu pada entri penyakit SKDI 2012 yang telah dicocokkan. Bab campuran atau belum diverifikasi: cek level diagnosis masing-masing di dokumen resmi.' : 'Levels reflect checked disease entries in SKDI 2012. For mixed or unchecked chapters, consult the official document for each diagnosis.'}
         </p>
       </header>
 
@@ -169,13 +170,14 @@ export function SyllabusView({
             <select
               id="syllabus-level-filter"
               value={levelFilter}
-              onChange={(e) => setLevelFilter(e.target.value as 'all' | SkdiLevel)}
+              onChange={(e) => setLevelFilter(e.target.value as 'all' | 'mixed' | SkdiLevel)}
               className="w-full appearance-none rounded-lg border border-border-hairline bg-surface pl-3.5 pr-9 py-2.5 text-sm text-ink focus:border-teal-primary cursor-pointer"
             >
               <option value="all">{lang === 'id' ? 'Semua Level SKDI' : 'All SKDI Levels'}</option>
               <option value="4A">SKDI 4A ({lang === 'id' ? 'Tuntas' : 'Independent'})</option>
               <option value="3B">SKDI 3B ({lang === 'id' ? 'Gawat' : 'Emergency'})</option>
               <option value="3A">SKDI 3A ({lang === 'id' ? 'Non-gawat' : 'Initial Rx'})</option>
+              <option value="mixed">{lang === 'id' ? 'Campuran / cek acuan' : 'Mixed / check reference'}</option>
               <option value="2">SKDI 2 ({lang === 'id' ? 'Rujuk' : 'Refer'})</option>
             </select>
             <ChevronDown
@@ -371,9 +373,9 @@ export function SyllabusView({
                               {ch.title[lang]}{' '}
                               <span
                                 className="font-mono text-[11px] font-semibold text-teal-primary ml-1.5"
-                                title={SKDI_LEVEL_DESCRIPTIONS[getChapterSkdiLevel(ch.id)][lang]}
+                                title={getChapterSkdiLevel(ch.id) === 'mixed' ? (lang === 'id' ? 'Campuran / perlu cek acuan' : 'Mixed / check source') : SKDI_LEVEL_DESCRIPTIONS[getChapterSkdiLevel(ch.id) as SkdiLevel][lang]}
                               >
-                                [{getChapterSkdiLevel(ch.id)}]
+                                [{getChapterSkdiLevel(ch.id) === 'mixed' ? (lang === 'id' ? 'Cek acuan' : 'Check source') : getChapterSkdiLevel(ch.id)}]
                               </span>
                             </p>
                             <p className="text-xs text-ink-muted">

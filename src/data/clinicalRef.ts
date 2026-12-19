@@ -1,3 +1,4 @@
+import { ALL_CHAPTERS } from './syllabus';
 import type { BilingualText, SkdiLevel } from '../types/study';
 
 export interface NormalLabItem {
@@ -61,37 +62,8 @@ export const SKDI_LEVEL_DESCRIPTIONS: Record<SkdiLevel, BilingualText> = {
   '1': { id: 'Kenali & jelaskan gambaran umum', en: 'Recognize & explain general concept' },
 };
 
-// Default SKDI competency mapping by chapter ID (used cleanly without altering all 93 lines).
-export function getChapterSkdiLevel(chapterId: string): SkdiLevel {
-  const level4A = [
-    'cv-htn', 'resp-asthma', 'resp-cap', 'resp-tb', 'resp-urti',
-    'neuro-tth', 'neuro-migraine', 'neuro-vertigo', 'neuro-bells',
-    'gi-gerd', 'gi-gastritis', 'gi-hepa',
-    'ku-uti', 'ku-pyelo',
-    'rep-anc', 'rep-labor', 'rep-sti', 'rep-contraception',
-    'end-dm', 'end-obesity', 'end-malnutrition',
-    'hem-anemia-micro', 'hem-dengue', 'hem-anaphylaxis',
-    'msk-sprain', 'msk-oa', 'msk-gout', 'msk-lbp',
-    'derm-impetigo', 'derm-tinea', 'derm-herpes', 'derm-eczema', 'derm-urticaria', 'derm-leprosy',
-    'ent-conj', 'ent-refrac', 'ent-oe', 'ent-ar', 'ent-sinus', 'ent-tons', 'ent-epi',
-    'psy-gad', 'psy-ptsd', 'psy-soma',
-    'ph-epi', 'ph-puskesmas', 'ph-law', 'ph-bioethics', 'ph-forensic',
-  ];
-  const level3B = [
-    'cv-acs', 'cv-arrhythmia', 'cv-hf',
-    'resp-pneumo', 'resp-dyspnea', 'resp-effusion', 'resp-copd',
-    'neuro-stroke', 'neuro-seizure', 'neuro-meningitis',
-    'gi-abdomen', 'gi-obstruction', 'gi-pancreatitis',
-    'ku-aki', 'ku-nephritic',
-    'rep-preeclampsia', 'rep-pph', 'rep-ectopic', 'rep-dystocia',
-    'end-dka', 'end-electrolyte',
-    'msk-fracture', 'msk-septic',
-    'ent-glaucoma', 'ent-keratitis', 'ent-fb',
-    'psy-psychosis', 'psy-emerg',
-  ];
-  const level2 = ['cv-chd', 'cv-valve', 'hem-leukemia', 'rep-dystocia'];
-  if (level4A.some((k) => chapterId.includes(k))) return '4A';
-  if (level3B.some((k) => chapterId.includes(k))) return '3B';
-  if (level2.some((k) => chapterId.includes(k))) return '2';
-  return '3A';
+// SKDI 2012 disease-specific entries. Grouped or not yet checked chapters
+// deliberately have no single level; always consult the individual diagnosis.
+export function getChapterSkdiLevel(chapterId: string): SkdiLevel | 'mixed' {
+  return ALL_CHAPTERS.find((chapter) => chapter.id === chapterId)?.skdiLevel ?? 'mixed';
 }

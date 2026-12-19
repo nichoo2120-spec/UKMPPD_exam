@@ -169,7 +169,7 @@ test('curated videos and CBT questions use canonical SYLLABUS_SYSTEMS IDs', () =
   assert.equal(new Set(HIGH_YIELD_FLASHCARDS.map((c) => c.id)).size, HIGH_YIELD_FLASHCARDS.length);
   assert.equal(new Set(SKDI_4A_CHEAT_SHEETS.map((s) => s.id)).size, SKDI_4A_CHEAT_SHEETS.length);
   assert.equal(CURATED_VIDEOS.length, 42);
-  assert.equal(CBT_QUESTION_BANK.length, 40);
+  assert.equal(CBT_QUESTION_BANK.length, 60);
   assert.equal(HIGH_YIELD_FLASHCARDS.length, 32);
   assert.equal(SKDI_4A_CHEAT_SHEETS.length, 35);
 });

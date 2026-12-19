@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -11,24 +11,25 @@ import {
   Timer,
   XCircle,
 } from 'lucide-react';
-import type { CbtQuestion, ErrorLogEntry, Language } from '../types/study';
+import type { CbtQuestion, ErrorLogEntry, Language, TryoutScoreEntry } from '../types/study';
 import { CBT_QUESTION_BANK } from '../data/cbtQuestions';
 import { SYLLABUS_SYSTEMS } from '../data/syllabus';
-import { formatTimerSeconds } from '../utils/studyLogic';
+import { formatTimerSeconds, getTodayIsoDate } from '../utils/studyLogic';
 
 interface CbtDrillViewProps {
   lang: Language;
+  onSaveResult: (entry: Omit<TryoutScoreEntry, 'id'>) => void;
   onSendToErrorLog: (entry: Omit<ErrorLogEntry, 'id' | 'createdAt'>) => void;
 }
 
 type DrillPhase = 'setup' | 'running' | 'summary';
 type ReviewFilter = 'all' | 'missed';
 
-const DECK_PRESETS = [10, 15, 20, 40] as const;
+const DECK_PRESETS = [5, 10, 15, 20, 40, 50, 100, 150] as const;
 // Realistic UKMPPD pacing: ~1.3 minutes (80 seconds) per question
 const SECONDS_PER_QUESTION = 80;
 
-export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
+export function CbtDrillView({ lang, onSendToErrorLog, onSaveResult }: CbtDrillViewProps) {
   const [phase, setPhase] = useState<DrillPhase>('setup');
   const [systemFilter, setSystemFilter] = useState('all');
   const [deckSize, setDeckSize] = useState<number>(10);
@@ -39,6 +40,10 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
   const [sentToLog, setSentToLog] = useState<Record<string, boolean>>({});
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
+  const [timed, setTimed] = useState(true);
+  const [saved, setSaved] = useState(false);
+  const savedRef = useRef(false);
+  const deadlineRef = useRef(0);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
 
   const available = CBT_QUESTION_BANK.filter(
@@ -47,18 +52,35 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
 
   useEffect(() => {
     if (phase !== 'running' || !timerRunning) return;
-    const handle = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setTimerRunning(false);
-          setPhase('summary');
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(handle);
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+      setSecondsLeft(remaining);
+      if (remaining === 0) {
+        setTimerRunning(false);
+        setPhase('summary');
+      }
+    };
+    const handle = window.setInterval(tick, 250);
+    window.addEventListener('focus', tick);
+    tick();
+    return () => { window.clearInterval(handle); window.removeEventListener('focus', tick); };
   }, [phase, timerRunning]);
+
+  const beginDeck = (picked: CbtQuestion[]) => {
+    if (!picked.length) return;
+    setDeck(picked);
+    setIdx(0);
+    setAnswers({});
+    setFlagged({});
+    setSentToLog({});
+    setReviewFilter('all');
+    savedRef.current = false;
+    setSaved(false);
+    deadlineRef.current = Date.now() + picked.length * SECONDS_PER_QUESTION * 1000;
+    setSecondsLeft(picked.length * SECONDS_PER_QUESTION);
+    setTimerRunning(timed);
+    setPhase('running');
+  };
 
   const startDrill = () => {
     const shuffled = [...available];
@@ -66,17 +88,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    const picked = shuffled.slice(0, Math.min(deckSize, shuffled.length));
-    if (picked.length === 0) return;
-    setDeck(picked);
-    setIdx(0);
-    setAnswers({});
-    setFlagged({});
-    setSentToLog({});
-    setReviewFilter('all');
-    setSecondsLeft(picked.length * SECONDS_PER_QUESTION);
-    setTimerRunning(true);
-    setPhase('running');
+    beginDeck(shuffled.slice(0, Math.min(deckSize, shuffled.length)));
   };
 
   const submitDrill = () => {
@@ -89,7 +101,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
 
   const handleSaveMistake = (q: CbtQuestion) => {
     onSendToErrorLog({
-      topic: `${getSystemName(q.systemId)} (${q.skdiLevel})`,
+      topic: getSystemName(q.systemId) + (q.skdiLevel ? ` (${q.skdiLevel})` : ''),
       systemId: q.systemId,
       mistakeType: q.mistakeHint,
       takeaway: `${q.options[q.correctIndex][lang]} — ${q.rationale[lang]}`,
@@ -103,6 +115,27 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
   const scoreCount = deck.filter((q) => answers[q.id] === q.correctIndex).length;
   const missedCount = deck.length - scoreCount;
   const scorePct = deck.length > 0 ? Math.round((scoreCount / deck.length) * 100) : 0;
+
+  const breakdown = SYLLABUS_SYSTEMS.map((sys) => {
+    const items = deck.filter((q) => q.systemId === sys.id);
+    return { id: sys.id, total: items.length, correct: items.filter((q) => answers[q.id] === q.correctIndex).length };
+  }).filter((row) => row.total > 0);
+
+  const saveResult = () => {
+    if (savedRef.current || !deck.length) return;
+    const weak = [...breakdown].filter((row) => row.correct < row.total)
+      .sort((a, b) => a.correct / a.total - b.correct / b.total || b.total - a.total)[0];
+    savedRef.current = true;
+    onSaveResult({
+      name: lang === 'id' ? 'Latihan CBT' : 'CBT Practice',
+      date: getTodayIsoDate(),
+      scorePercent: scorePct,
+      totalQuestions: deck.length,
+      weakSystemId: weak?.id ?? '',
+      note: breakdown.map((row) => `${getSystemName(row.id)}: ${row.correct}/${row.total}`).join(' · '),
+    });
+    setSaved(true);
+  };
 
   if (phase === 'setup') {
     const actualCount = Math.min(deckSize, available.length);
@@ -127,7 +160,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
             <select
               id="cbt-system"
               value={systemFilter}
-              onChange={(e) => setSystemFilter(e.target.value)}
+              onChange={(e) => { setSystemFilter(e.target.value); if (deckSize >= 50 && CBT_QUESTION_BANK.filter(q => e.target.value === 'all' || q.systemId === e.target.value).length < deckSize) setDeckSize(10); }}
               className="w-full rounded-lg border border-border-hairline bg-canvas px-3 py-2.5 text-sm text-ink"
             >
               <option value="all">
@@ -157,8 +190,9 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
                   key={n}
                   type="button"
                   onClick={() => setDeckSize(n)}
+                  disabled={n > available.length && n >= 50}
                   data-testid={`cbt-preset-${n}`}
-                  className={`rounded-lg border px-3 py-2 text-sm font-mono font-semibold transition-colors cursor-pointer ${
+                  className={`rounded-lg border px-3 py-2 text-sm font-mono font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                     deckSize === n
                       ? 'bg-teal-soft border-teal-primary text-teal-primary'
                       : 'border-border-hairline bg-canvas text-ink-secondary hover:text-ink'
@@ -169,14 +203,20 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
               ))}
             </div>
             <p className="text-xs text-ink-muted tabular-nums pt-1">
-              {lang === 'id'
+              {timed ? (lang === 'id'
                 ? `Alokasi waktu: ${formatTimerSeconds(actualCount * SECONDS_PER_QUESTION)} (~1,3 menit/soal · ${actualCount} soal tersedia)`
-                : `Time budget: ${formatTimerSeconds(actualCount * SECONDS_PER_QUESTION)} (~1.3 min/question · ${actualCount} available)`}
+                : `Time budget: ${formatTimerSeconds(actualCount * SECONDS_PER_QUESTION)} (~1.3 min/question · ${actualCount} available)`) : (lang === 'id' ? `Tanpa timer · ${actualCount} soal` : `Untimed · ${actualCount} questions`)}
             </p>
           </div>
 
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input type="checkbox" checked={timed} onChange={(e) => setTimed(e.target.checked)} />
+            {lang === 'id' ? 'Gunakan timer latihan' : 'Use practice timer'}
+          </label>
+          <p className="text-xs text-ink-muted">{lang === 'id' ? 'Bank berisi soal latihan, bukan soal resmi. Pilihan 100/150 soal tersedia setelah bank mencukupi. Durasi bukan konfirmasi format ujian terbaru.' : 'These are practice items, not official exam questions. 100/150-item decks unlock when the bank is large enough. Timing is not confirmation of the latest exam format.'}</p>
           <button
             type="button"
+            disabled={!available.length || (deckSize >= 50 && deckSize > available.length)}
             onClick={startDrill}
             data-testid="cbt-start-btn"
             className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-teal-primary px-4 py-3 text-sm font-semibold text-white hover:bg-teal-hover transition-colors cursor-pointer"
@@ -205,13 +245,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
               {scoreCount} / {deck.length} ({scorePct}%)
             </h1>
             <p className="text-sm text-ink-secondary">
-              {scorePct >= 66
-                ? lang === 'id'
-                  ? 'Melampaui patokan 66%! Simpan soal yang sempat keliru agar makin mantap.'
-                  : 'Above the 66% target benchmark! Save any missed items for quick revision.'
-                : lang === 'id'
-                  ? 'Setiap kekeliruan hari ini adalah poin mudah di ujian nanti. Simpan ke Catatan Salah Kaprah.'
-                  : 'Every miss today is an easy point earned later. Save missed ones to Error Log.'}
+              {lang === 'id' ? 'Ini skor latihan, bukan prediksi kelulusan. Ulas konsep yang belum dikuasai.' : 'This is a practice score, not a prediction of exam success. Review missed concepts.'}
             </p>
             <div className="flex flex-wrap gap-4 pt-1 text-xs text-ink-muted tabular-nums">
               <span>{lang === 'id' ? 'Dijawab' : 'Answered'}: <strong className="text-ink">{answeredCount}/{deck.length}</strong></span>
@@ -222,12 +256,29 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
 
           <button
             type="button"
-            onClick={() => setPhase('setup')}
+            onClick={() => { if (!savedRef.current && !window.confirm(lang === 'id' ? 'Mulai latihan baru tanpa menyimpan hasil ini?' : 'Start a new session without saving this result?')) return; setPhase('setup'); }}
             className="inline-flex items-center gap-2 rounded-lg bg-teal-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-hover shrink-0 self-start sm:self-center cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
             <span>{lang === 'id' ? 'Latihan Baru' : 'New Simulation'}</span>
           </button>
+        </section>
+
+        <section className="bg-surface border border-border-hairline rounded-xl p-5 space-y-3">
+          <h2 className="font-semibold text-ink">{lang === 'id' ? 'Hasil per sistem' : 'Results by system'}</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {breakdown.map((row) => <div key={row.id} className="flex items-center justify-between gap-2 text-sm rounded-md bg-canvas p-2">
+              <span>{getSystemName(row.id)}</span><strong className="tabular-nums">{row.correct}/{row.total}</strong>
+            </div>)}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={saved} onClick={saveResult} className="rounded-lg bg-teal-primary px-4 py-2 text-white text-sm font-semibold disabled:opacity-60">
+              {saved ? (lang === 'id' ? 'Tersimpan di riwayat' : 'Saved to history') : (lang === 'id' ? 'Simpan hasil & streak' : 'Save result & streak')}
+            </button>
+            {missedCount > 0 && <button type="button" onClick={() => beginDeck(deck.filter((q) => answers[q.id] !== q.correctIndex))} className="rounded-lg border border-border-hairline px-4 py-2 text-sm font-medium text-teal-primary">
+              {lang === 'id' ? 'Ulangi soal salah / kosong' : 'Retry missed questions'}
+            </button>}
+          </div>
         </section>
 
         <div className="flex items-center gap-2">
@@ -276,7 +327,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
                         <XCircle className="w-4 h-4 text-status-red shrink-0" aria-hidden="true" />
                       )}
                       <span className={isCorrect ? 'text-status-green' : 'text-status-red'}>
-                        #{originalIdx + 1} · {getSystemName(q.systemId)} · SKDI {q.skdiLevel}
+                        #{originalIdx + 1} · {getSystemName(q.systemId)}{q.skdiLevel ? ` · SKDI ${q.skdiLevel}` : ''}
                       </span>
                       {flagged[q.id] && (
                         <span className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-status-amber-soft text-status-amber text-[11px] font-medium">
@@ -330,6 +381,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
                       {lang === 'id' ? 'Pembahasan' : 'Explanation'}
                     </p>
                     <p className="text-xs sm:text-sm text-ink leading-relaxed">{q.rationale[lang]}</p>
+                    {q.source && <a href={q.source.url} target="_blank" rel="noopener noreferrer" className="inline-block text-xs underline text-teal-primary">{q.source.label}</a>}
                   </div>
                 </article>
               );
@@ -343,7 +395,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
   const current = deck[idx];
   const chosen = answers[current.id];
   const isFlagged = Boolean(flagged[current.id]);
-  const isLowTime = secondsLeft <= 60;
+  const isLowTime = timed && secondsLeft <= 60;
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
@@ -353,7 +405,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
           <span>{lang === 'id' ? 'Soal' : 'Q'} {idx + 1}/{deck.length}</span>
           <span className="text-border-strong">·</span>
           <span className="text-xs text-teal-primary font-semibold truncate">
-            {getSystemName(current.systemId)} · SKDI {current.skdiLevel}
+            {getSystemName(current.systemId)}{current.skdiLevel ? ` · SKDI ${current.skdiLevel}` : ''}
           </span>
         </div>
 
@@ -365,7 +417,7 @@ export function CbtDrillView({ lang, onSendToErrorLog }: CbtDrillViewProps) {
             data-testid="cbt-timer-display"
           >
             <Timer className={`w-4 h-4 ${isLowTime ? 'text-status-red' : 'text-teal-primary'}`} aria-hidden="true" />
-            <span>{formatTimerSeconds(secondsLeft)}</span>
+            <span>{timed ? formatTimerSeconds(secondsLeft) : (lang === 'id' ? 'Tanpa timer' : 'Untimed')}</span>
           </div>
           <button
             type="button"

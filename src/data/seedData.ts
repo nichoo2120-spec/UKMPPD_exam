@@ -110,12 +110,12 @@ export const CURATED_RESOURCES: ResourceItem[] = [
   // Official Chapter Standards & Clinical Guideline PDFs
   {
     id: 'res-skdi-2024',
-    title: 'SKDI 2024 — Keputusan KKI No. 193/KKI/KEP/VIII/2024',
+    title: 'Standar Pendidikan Profesi Dokter 2024 — Keputusan KKI No. 193/KKI/KEP/VIII/2024',
     description: {
-      id: 'Standar Pendidikan Profesi Dokter Indonesia terbaru (menggantikan acuan lama) yang menjadi dasar cakupan bab & kompetensi UKMPPD.',
-      en: 'Latest Indonesian Medical Competency Standard (2024) defining all required chapters and competency levels for UKMPPD.',
+      id: 'Standar pendidikan profesi dokter tahun 2024; berbeda dari daftar tingkat kompetensi penyakit dalam SKDI 2012.',
+      en: '2024 medical profession education standard; distinct from the disease-level competency list in SKDI 2012.',
     },
-    url: 'https://paralegal.id',
+    url: 'https://docs.paralegal.id/PERATURAN-LPNK/PKKI/KEPKKI/2024/KEPKKI-193-KKI-KEP-VIII-2024.pdf',
     category: 'guideline',
     sourceType: 'official',
   },
@@ -155,14 +155,14 @@ export const CURATED_RESOURCES: ResourceItem[] = [
   },
   {
     id: 'res-skdi-2012-archive',
-    title: 'Arsip SKDI 2012 (Edisi Kedua) — Pembaca PDF',
+    title: 'SKDI 2012 (Perkonsil 11/2012) — Dokumen Resmi',
     description: {
-      id: 'Versi arsip klasik SKDI 2012 yang masih sering dirujuk oleh kampus kedokteran dan ringkasan catatan mahasiswa.',
-      en: 'Classic 2012 SKDI reference edition widely shared on student document readers and still referenced by many campuses.',
+      id: 'Dokumen resmi untuk memeriksa tingkat kompetensi setiap penyakit; ikuti juga standar dan pedoman klinis terkini.',
+      en: 'Official disease-specific competency reference; also consult current standards and clinical guidelines.',
     },
-    url: 'https://www.scribd.com',
+    url: 'https://jdih.kemkes.go.id/common/dokumen/Salinan%20Perkonsil%20Nomor%2011%20Tahun%202012%20Tentang%20Standar%20Kompetensi%20Dokter%20Indonesia.pdf',
     category: 'guideline',
-    sourceType: 'community',
+    sourceType: 'official',
   },
 
   // Question Papers & Full 150-Question Tryout Portals

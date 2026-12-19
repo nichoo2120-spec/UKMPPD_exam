@@ -47,7 +47,7 @@ test('buildSisterFlowContext captures live active tab, progress, and counts', ()
   const ctx = buildSisterFlowContext(state, 'videos');
   assert.equal(ctx.learnerName, 'Alya');
   assert.equal(ctx.activeTabLabel, 'Video Belajar');
-  assert.equal(ctx.totalChapters, 93);
+  assert.equal(ctx.totalChapters, 107);
   assert.equal(ctx.redCount, 1);
   assert.equal(ctx.errorLogCount, 2);
   assert.equal(ctx.watchedVideosCount, 0);

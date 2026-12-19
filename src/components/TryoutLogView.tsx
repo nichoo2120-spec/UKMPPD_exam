@@ -339,7 +339,7 @@ export function TryoutLogView({
                           </span>
                         </div>
                         <p className="text-xs text-ink-muted tabular-nums">
-                          {formatReadableDate(entry.date, lang)} · {entry.totalQuestions} {t.questionsUnit} · {t.tryoutWeakSystemLabel}: {weakSys?.title[lang] ?? entry.weakSystemId}
+                          {formatReadableDate(entry.date, lang)} · {entry.totalQuestions} {t.questionsUnit} · {t.tryoutWeakSystemLabel}: {weakSys?.title[lang] ?? (entry.weakSystemId || '—')}
                         </p>
                         {entry.note && (
                           <p className="text-sm text-ink-secondary pt-1 leading-relaxed">{entry.note}</p>

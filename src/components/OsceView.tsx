@@ -48,6 +48,8 @@ export function OsceView({
 }: OsceViewProps) {
   const [categoryFilter, setCategoryFilter] = useState<'all' | OsceCategory>('all');
   const [phrasingLang, setPhrasingLang] = useState<Language>(lang);
+  const [blindMode, setBlindMode] = useState(false);
+  const [revealedStation, setRevealedStation] = useState('');
   const [openStationId, setOpenStationId] = useState<string>(OSCE_STATIONS[0].id);
 
   // Rubric self-scorer draft state
@@ -365,6 +367,19 @@ export function OsceView({
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-3 items-center print:hidden">
+        <label className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+          <input type="checkbox" checked={blindMode} onChange={(e) => { setBlindMode(e.target.checked); setRevealedStation(''); }} />
+          {lang === 'id' ? 'Mode ujian (sembunyikan panduan)' : 'Exam mode (hide guidance)'}
+        </label>
+        <button type="button" disabled={!filteredStations.length} onClick={() => {
+          const choices = filteredStations.filter((s) => s.id !== openStationId);
+          const next = (choices.length ? choices : filteredStations)[Math.floor(Math.random() * (choices.length || filteredStations.length))];
+          if (next) { setOpenStationId(next.id); setRevealedStation(''); applyPreset(next.recommendedMinutes); }
+        }} className="rounded-lg border border-border-hairline px-3 py-2 text-sm font-semibold text-teal-primary">
+          {lang === 'id' ? 'Stasiun acak' : 'Random station'}
+        </button>
+      </div>
       {/* Station Practice Cards */}
       <div className="space-y-4">
         {filteredStations.map((station) => {
@@ -380,7 +395,7 @@ export function OsceView({
             >
               <button
                 type="button"
-                onClick={() => setOpenStationId(isOpen ? '' : station.id)}
+                onClick={() => { setOpenStationId(isOpen ? '' : station.id); setRevealedStation(''); if (!isOpen) applyPreset(station.recommendedMinutes); }}
                 aria-expanded={isOpen}
                 className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-canvas/50 transition-colors cursor-pointer"
               >
@@ -421,6 +436,12 @@ export function OsceView({
                     </div>
                   </div>
 
+                  {blindMode && revealedStation !== station.id ? (
+                    <button type="button" onClick={() => setRevealedStation(station.id)} className="rounded-lg border px-4 py-2 text-sm font-semibold text-teal-primary border-border-hairline">
+                      {lang === 'id' ? 'Selesai praktik — buka panduan & rubrik' : 'Done practicing — reveal guidance & rubric'}
+                    </button>
+                  ) : (<>
+                  {station.source && <a href={station.source.url} target="_blank" rel="noopener noreferrer" className="text-xs underline text-teal-primary">{station.source.label}</a>}
                   <div className="rounded-lg bg-surface-muted/70 px-4 py-3.5 space-y-1">
                     <p className="text-xs font-semibold text-teal-primary">{t.phrasingLabel}</p>
                     <p className="text-sm text-ink italic leading-relaxed">
@@ -629,6 +650,7 @@ export function OsceView({
                       </div>
                     )}
                   </div>
+                  </>)}
                 </div>
               )}
             </article>

@@ -19,7 +19,9 @@ import type {
 } from '../types/study';
 import type { TranslationDict } from '../data/translations';
 import { CURATED_RESOURCES } from '../data/seedData';
-import { SYLLABUS_SYSTEMS } from '../data/syllabus';
+import { CBT_QUESTION_BANK } from '../data/cbtQuestions';
+import { OSCE_STATIONS } from '../data/osceStations';
+import { ALL_CHAPTERS, SYLLABUS_SYSTEMS } from '../data/syllabus';
 import { filterResources, isSafeHttpUrl } from '../utils/studyLogic';
 
 interface ResourceVaultViewProps {
@@ -218,7 +220,7 @@ export function ResourceVaultView({
           </div>
           <div className="space-y-1">
             <h2 className="text-sm font-semibold text-ink">
-              {lang === 'id' ? 'Silabus 13 Sistem (93 Bab)' : '13 Systems Syllabus (93 Topics)'}
+              {lang === 'id' ? `Silabus 13 Sistem (${ALL_CHAPTERS.length} Bab)` : `13 Systems Syllabus (${ALL_CHAPTERS.length} Topics)`}
             </h2>
             <p className="text-xs text-ink-secondary">
               {lang === 'id'
@@ -239,7 +241,7 @@ export function ResourceVaultView({
           </div>
           <div className="space-y-1">
             <h2 className="text-sm font-semibold text-ink">
-              {lang === 'id' ? 'Latihan CBT (40 Soal)' : 'CBT Practice (40 Questions)'}
+              {lang === 'id' ? `Latihan CBT (${CBT_QUESTION_BANK.length} Soal)` : `CBT Practice (${CBT_QUESTION_BANK.length} Questions)`}
             </h2>
             <p className="text-xs text-ink-secondary">
               {lang === 'id'
@@ -260,7 +262,7 @@ export function ResourceVaultView({
           </div>
           <div className="space-y-1">
             <h2 className="text-sm font-semibold text-ink">
-              {lang === 'id' ? 'Stase OSCE (14 Kasus)' : 'OSCE Stations (14 Cases)'}
+              {lang === 'id' ? `Stase OSCE (${OSCE_STATIONS.length} Kasus)` : `OSCE Stations (${OSCE_STATIONS.length} Cases)`}
             </h2>
             <p className="text-xs text-ink-secondary">
               {lang === 'id'
