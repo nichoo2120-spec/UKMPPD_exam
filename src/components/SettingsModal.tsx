@@ -1,3 +1,4 @@
+import type { ReadingPreferences } from '../utils/comfortPreferences';
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Download, FileText, Moon, Plus, Sun, Trash2, Upload, X } from 'lucide-react';
 import type { CustomNote, StudyState, ThemeMode } from '../types/study';
@@ -10,6 +11,8 @@ interface SettingsModalProps {
   state: StudyState;
   onClose: () => void;
   onUpdateLearnerName: (name: string) => void;
+  readingPreferences: ReadingPreferences;
+  onSetReadingPreferences: (p: ReadingPreferences) => void;
   onSetTheme: (theme: ThemeMode) => void;
   onAddCustomNote: (note: Omit<CustomNote, 'id'>) => void;
   onDeleteCustomNote: (id: string) => void;
@@ -22,6 +25,8 @@ export function SettingsModal({
   state,
   onClose,
   onUpdateLearnerName,
+  readingPreferences,
+  onSetReadingPreferences,
   onSetTheme,
   onAddCustomNote,
   onDeleteCustomNote,
@@ -136,6 +141,11 @@ export function SettingsModal({
             </div>
           </div>
 
+          <div className="space-y-2 rounded-lg border border-border-hairline p-3">
+            <p className="font-semibold text-sm text-ink">Kenyamanan membaca</p>
+            <label className="flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={readingPreferences.warm} onChange={e=>{onSetReadingPreferences({...readingPreferences,warm:e.target.checked}); if(e.target.checked&&state.theme==='dark')onSetTheme('light');}}/> Nuansa hangat (mode terang)</label>
+            <label className="flex items-center gap-2 text-sm text-ink-secondary"><input type="checkbox" checked={readingPreferences.large} onChange={e=>onSetReadingPreferences({...readingPreferences,large:e.target.checked})}/> Ukuran huruf lebih besar</label>
+          </div>
           <PWAInstallButton t={t} />
         </section>
 

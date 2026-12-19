@@ -25,6 +25,7 @@ import type {
   TryoutScoreEntry,
 } from '../types/study';
 import { StudyStreakWidget } from './StudyStreakWidget';
+import { StudyComfortCard, type StudyPreset } from './StudyComfortCard';
 import { TodayPlanCard } from './TodayPlanCard';
 import type { TranslationDict } from '../data/translations';
 import { ALL_CHAPTERS, SYLLABUS_SYSTEMS } from '../data/syllabus';
@@ -56,6 +57,7 @@ interface DashboardViewProps {
   streak?: StreakState;
   pendingCelebrationKey: number;
   pendingCelebrationMilestone: number | null;
+  onStartComfort: (preset: StudyPreset) => void;
   onToggleDailyPlanItem: (chapterId: string, activeTopicIds: string[]) => void;
   onShuffleDailyPlan: (currentTopicIds: string[]) => void;
   onCheckInToday: () => { currentStreak: number; hitMilestone: number | null; isFirstToday: boolean };
@@ -82,6 +84,7 @@ export function DashboardView({
   streak,
   pendingCelebrationKey,
   pendingCelebrationMilestone,
+  onStartComfort,
   onToggleDailyPlanItem,
   onShuffleDailyPlan,
   onCheckInToday,
@@ -192,6 +195,8 @@ export function DashboardView({
           )}
         </div>
       </section>
+
+      <StudyComfortCard tryoutLogs={tryoutLogs} errorLogs={errorLogs} onStart={onStartComfort} onNavigate={onNavigateTab} />
 
       {/* Auto Daily Plan (Rencana Hari Ini) */}
       <TodayPlanCard

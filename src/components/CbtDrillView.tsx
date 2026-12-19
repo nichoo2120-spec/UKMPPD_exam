@@ -1,3 +1,4 @@
+import { ClinicalCaseLab } from './ClinicalCaseLab';
 import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -14,10 +15,12 @@ import {
 import type { CbtQuestion, ErrorLogEntry, Language, TryoutScoreEntry } from '../types/study';
 import { CBT_QUESTION_BANK } from '../data/cbtQuestions';
 import { SYLLABUS_SYSTEMS } from '../data/syllabus';
+import { readCbtSession, writeCbtSession } from '../utils/cbtSession';
 import { formatTimerSeconds, getTodayIsoDate } from '../utils/studyLogic';
 
 interface CbtDrillViewProps {
   lang: Language;
+  preset?: { count: number; systemId: string; timed: boolean };
   onSaveResult: (entry: Omit<TryoutScoreEntry, 'id'>) => void;
   onSendToErrorLog: (entry: Omit<ErrorLogEntry, 'id' | 'createdAt'>) => void;
 }
@@ -29,22 +32,30 @@ const DECK_PRESETS = [5, 10, 15, 20, 40, 50, 100, 150] as const;
 // Realistic UKMPPD pacing: ~1.3 minutes (80 seconds) per question
 const SECONDS_PER_QUESTION = 80;
 
-export function CbtDrillView({ lang, onSendToErrorLog, onSaveResult }: CbtDrillViewProps) {
-  const [phase, setPhase] = useState<DrillPhase>('setup');
-  const [systemFilter, setSystemFilter] = useState('all');
-  const [deckSize, setDeckSize] = useState<number>(10);
-  const [deck, setDeck] = useState<CbtQuestion[]>([]);
-  const [idx, setIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, number>>({});
-  const [flagged, setFlagged] = useState<Record<string, boolean>>({});
-  const [sentToLog, setSentToLog] = useState<Record<string, boolean>>({});
-  const [secondsLeft, setSecondsLeft] = useState(0);
-  const [timerRunning, setTimerRunning] = useState(false);
-  const [timed, setTimed] = useState(true);
-  const [saved, setSaved] = useState(false);
-  const savedRef = useRef(false);
-  const deadlineRef = useRef(0);
+export function CbtDrillView({ lang, preset, onSendToErrorLog, onSaveResult }: CbtDrillViewProps) {
+  const [restored] = useState(() => readCbtSession(CBT_QUESTION_BANK));
+  const [phase, setPhase] = useState<DrillPhase>(restored?.phase ?? 'setup');
+  const [systemFilter, setSystemFilter] = useState(preset?.systemId ?? 'all');
+  const [deckSize, setDeckSize] = useState<number>(preset?.count ?? 10);
+  const [deck, setDeck] = useState<CbtQuestion[]>(() => restored?.ids.map(id => CBT_QUESTION_BANK.find(q => q.id === id)!) ?? []);
+  const [idx, setIdx] = useState(restored?.idx ?? 0);
+  const [answers, setAnswers] = useState<Record<string, number>>(restored?.answers ?? {});
+  const [flagged, setFlagged] = useState<Record<string, boolean>>(restored?.flagged ?? {});
+  const [sentToLog, setSentToLog] = useState<Record<string, boolean>>(restored?.sentToLog ?? {});
+  const [secondsLeft, setSecondsLeft] = useState(restored ? Math.max(0, Math.ceil((restored.deadline - Date.now()) / 1000)) : 0);
+  const [timerRunning, setTimerRunning] = useState(Boolean(restored?.phase === 'running' && restored.timed));
+  const [timed, setTimed] = useState(restored?.timed ?? preset?.timed ?? true);
+  const [saved, setSaved] = useState(restored?.saved ?? false);
+  const savedRef = useRef(restored?.saved ?? false);
+  const deadlineRef = useRef(restored?.deadline ?? 0);
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
+
+  useEffect(() => {
+    writeCbtSession(phase === 'setup' ? null : {
+      phase, ids: deck.map(q => q.id), idx, answers, flagged, sentToLog,
+      timed, deadline: deadlineRef.current, saved,
+    });
+  }, [phase, deck, idx, answers, flagged, sentToLog, timed, saved]);
 
   const available = CBT_QUESTION_BANK.filter(
     (q) => systemFilter === 'all' || q.systemId === systemFilter,
@@ -152,6 +163,7 @@ export function CbtDrillView({ lang, onSendToErrorLog, onSaveResult }: CbtDrillV
           </p>
         </header>
 
+        <ClinicalCaseLab />
         <section className="max-w-xl bg-surface border border-border-hairline rounded-xl p-6 space-y-5">
           <div className="space-y-1.5">
             <label htmlFor="cbt-system" className="block text-xs font-semibold text-ink-secondary">
@@ -399,6 +411,10 @@ export function CbtDrillView({ lang, onSendToErrorLog, onSaveResult }: CbtDrillV
 
   return (
     <div className="space-y-5 max-w-4xl mx-auto">
+      <div className="flex items-center justify-between gap-3 text-xs text-ink-muted">
+        <span>{lang === 'id' ? 'Sesi tersimpan otomatis. Boleh pindah halaman; timer tetap berjalan jika diaktifkan.' : 'Session autosaved; enabled timer continues across pages.'}</span>
+        <button className="shrink-0 underline text-teal-primary" onClick={() => { if (window.confirm(lang === 'id' ? 'Akhiri sesi ini tanpa menyimpan nilai?' : 'Discard this session?')) { setTimerRunning(false); setPhase('setup'); setTimed(preset?.timed ?? true); } }}>{lang === 'id' ? 'Akhiri sesi' : 'End session'}</button>
+      </div>
       {/* Top Bar */}
       <div className="bg-surface border border-border-hairline rounded-xl px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-ink tabular-nums min-w-0">

@@ -1,3 +1,4 @@
+import { CLINICAL_QUESTIONS } from './clinicalQuestions';
 import { ADDITIONAL_CBT } from './cbtExpansion';
 import type { CbtQuestion } from '../types/study';
 
@@ -883,4 +884,5 @@ export const CBT_QUESTION_BANK: CbtQuestion[] = [
     mistakeHint: 'concept',
   },
   ...ADDITIONAL_CBT,
+  ...CLINICAL_QUESTIONS,
 ];

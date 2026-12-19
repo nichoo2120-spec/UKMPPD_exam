@@ -1,3 +1,4 @@
+import { ClinicalLibraryView } from './ClinicalLibraryView';
 import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -30,6 +31,7 @@ interface SyllabusViewProps {
   chapterStatuses: Record<string, ConfidenceStatus>;
   customResources?: ResourceItem[];
   focusedSystemId?: string | null;
+  onReadChapter?: () => void;
   onSetChapterStatus: (chapterId: string, status: ConfidenceStatus) => void;
   onNavigateTab?: (tab: TabId, systemId?: string) => void;
 }
@@ -40,6 +42,7 @@ export function SyllabusView({
   chapterStatuses,
   customResources = [],
   focusedSystemId,
+  onReadChapter,
   onSetChapterStatus,
   onNavigateTab,
 }: SyllabusViewProps) {
@@ -118,6 +121,8 @@ export function SyllabusView({
           <br />{lang === 'id' ? 'Level mengacu pada entri penyakit SKDI 2012 yang telah dicocokkan. Bab campuran atau belum diverifikasi: cek level diagnosis masing-masing di dokumen resmi.' : 'Levels reflect checked disease entries in SKDI 2012. For mixed or unchecked chapters, consult the official document for each diagnosis.'}
         </p>
       </header>
+
+      <ClinicalLibraryView onRead={onReadChapter} />
 
       {/* Search & Filter Toolbar */}
       <div className="space-y-4">

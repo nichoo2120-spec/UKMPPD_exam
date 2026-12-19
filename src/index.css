@@ -235,3 +235,22 @@
     margin: 0 !important;
   }
 }
+
+.clinical-large p, .clinical-large button { font-size: 1.05rem; line-height: 1.75; }
+@media print {
+  html.print-clinical body * { visibility: hidden !important; }
+  html.print-clinical #clinical-print-chapter, html.print-clinical #clinical-print-chapter * { visibility: visible !important; }
+  html.print-clinical #clinical-print-chapter { position: absolute; inset: 0; width: 100%; color: #172826 !important; background: white !important; padding: 1rem; }
+  html.print-clinical #clinical-print-chapter * { color: #172826 !important; }
+  html.print-clinical .clinical-no-print { display: none !important; }
+}
+
+:root.warm-reading:not(.dark) {
+  --app-canvas: #fbf4e8;
+  --app-surface: #fffaf0;
+  --app-surface-muted: #f2eadc;
+  --app-border-hairline: #e6dbca;
+  --app-border-strong: #cfc1ad;
+  --app-teal-soft: #e4eee6;
+}
+:root.large-reading { font-size: 17.5px; }

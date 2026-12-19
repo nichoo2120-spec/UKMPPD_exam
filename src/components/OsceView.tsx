@@ -1,3 +1,4 @@
+import { OsceCircuit } from './OsceCircuit';
 import { useEffect, useState } from 'react';
 import {
   Bell,
@@ -156,6 +157,8 @@ export function OsceView({
           {t.osceLead}
         </p>
       </header>
+
+      <OsceCircuit />
 
       {/* Station Countdown Timer Bar */}
       <section className="bg-surface border border-border-hairline rounded-xl p-5 sm:p-6 space-y-4">

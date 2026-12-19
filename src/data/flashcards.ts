@@ -1,3 +1,4 @@
+import { CLINICAL_FLASHCARDS } from './clinicalFlashcards';
 import type { FlashcardItem } from '../types/study';
 
 export const HIGH_YIELD_FLASHCARDS: FlashcardItem[] = [
@@ -545,4 +546,5 @@ export const HIGH_YIELD_FLASHCARDS: FlashcardItem[] = [
       en: 'Rare disease → Case-Control → OR.',
     },
   },
+  ...CLINICAL_FLASHCARDS,
 ];

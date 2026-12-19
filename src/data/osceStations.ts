@@ -1,3 +1,4 @@
+import { CLINICAL_STATIONS } from './clinicalStations';
 import { ADDITIONAL_OSCE } from './osceExpansion';
 import type { OsceStation } from '../types/study';
 
@@ -460,4 +461,5 @@ export const OSCE_STATIONS: OsceStation[] = [
     ],
   },
   ...ADDITIONAL_OSCE,
+  ...CLINICAL_STATIONS,
 ];

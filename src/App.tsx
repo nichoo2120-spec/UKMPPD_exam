@@ -46,6 +46,9 @@ import {
 import { computeNextSpacedReview } from './utils/clinicalLogic';
 import { createDefaultStreakState, recordStudyDate } from './utils/streakLogic';
 import { hydrateDailyPlanState } from './utils/dailyPlanLogic';
+import { loadReadingPreferences, PREFERENCES_KEY } from './utils/comfortPreferences';
+import { writeCbtSession } from './utils/cbtSession';
+import type { StudyPreset } from './components/StudyComfortCard';
 import { DashboardView } from './components/DashboardView';
 import { PlannerView } from './components/PlannerView';
 import { SyllabusView } from './components/SyllabusView';
@@ -66,6 +69,13 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButto
 
 export default function App() {
   const [state, setState] = useState<StudyState>(() => loadStudyState());
+  const [readingPreferences, setReadingPreferences] = useState(loadReadingPreferences);
+  useEffect(() => {
+    document.documentElement.classList.toggle('warm-reading', readingPreferences.warm);
+    document.documentElement.classList.toggle('large-reading', readingPreferences.large);
+    try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify(readingPreferences)); } catch {}
+  }, [readingPreferences]);
+  const [cbtPreset, setCbtPreset] = useState<StudyPreset | undefined>();
   const [activeTab, setActiveTab] = useState<TabId>('dashboard');
   const [focusedSystemId, setFocusedSystemId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -447,6 +457,9 @@ export default function App() {
   };
 
   const handleResetAll = () => {
+    writeCbtSession(null);
+    try { for (const key of ['ukmppd_clinical_read_v1','ukmppd_osce_circuit_v1','ukmppd_comfort_daily_v1']) localStorage.removeItem(key); } catch {}
+    setActiveTab('dashboard');
     setActiveVideo(null);
     setState(createDefaultState());
   };
@@ -682,6 +695,7 @@ export default function App() {
               streak={state.streak}
               pendingCelebrationKey={pendingCelebrationKey}
               pendingCelebrationMilestone={pendingCelebrationMilestone}
+              onStartComfort={(preset) => { setCbtPreset(preset); handleNavigateTab('cbtDrill'); }}
               onToggleDailyPlanItem={handleToggleDailyPlanItem}
               onShuffleDailyPlan={handleShuffleDailyPlan}
               onCheckInToday={handleDailyCheckIn}
@@ -711,6 +725,7 @@ export default function App() {
               chapterStatuses={state.chapterStatuses}
               customResources={state.customResources}
               focusedSystemId={focusedSystemId}
+              onReadChapter={handleDailyCheckIn}
               onSetChapterStatus={handleSetChapterStatus}
               onNavigateTab={handleNavigateTab}
             />
@@ -732,7 +747,7 @@ export default function App() {
           )}
 
           {activeTab === 'cbtDrill' && (
-            <CbtDrillView lang={lang} onSendToErrorLog={handleAddErrorLog} onSaveResult={handleAddTryoutLog} />
+            <CbtDrillView preset={cbtPreset} lang={lang} onSendToErrorLog={handleAddErrorLog} onSaveResult={handleAddTryoutLog} />
           )}
 
           {activeTab === 'osce' && (
@@ -830,6 +845,8 @@ export default function App() {
           state={state}
           onClose={() => setSettingsOpen(false)}
           onUpdateLearnerName={(learnerName) => setState((prev) => ({ ...prev, learnerName }))}
+          readingPreferences={readingPreferences}
+          onSetReadingPreferences={setReadingPreferences}
           onSetTheme={setTheme}
           onAddCustomNote={handleAddCustomNote}
           onDeleteCustomNote={handleDeleteCustomNote}
