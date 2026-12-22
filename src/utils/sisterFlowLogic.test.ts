@@ -1,39 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  SISTER_FLOW_GREETING,
-  SISTER_FLOW_REMINDER_MESSAGES,
+  filterSisterFlowHistory,
   buildSisterFlowContext,
   parseSimpleBold,
 } from './sisterFlowLogic';
 import { createDefaultState } from './studyLogic';
 
-test('SISTER_FLOW_GREETING introduces Kakak Flow (Sister Flow) warmly in Indonesian only', () => {
-  assert.match(SISTER_FLOW_GREETING, /Kakak Flow/);
-  assert.match(SISTER_FLOW_GREETING, /Sister Flow/);
-  assert.match(SISTER_FLOW_GREETING, /mengawasi/i);
-  assert.match(SISTER_FLOW_GREETING, /belajar/i);
-  assert.match(SISTER_FLOW_GREETING, /terdistraksi/i);
-});
-
-test('reminder messages stay in Indonesian and interpolate context cleanly', () => {
-  const tabShort = SISTER_FLOW_REMINDER_MESSAGES.tabReturn(45, 30);
-  assert.match(tabShort, /pindah tab/i);
-  assert.match(tabShort, /H-30/);
-
-  const tabLong = SISTER_FLOW_REMINDER_MESSAGES.tabReturn(180, 12);
-  assert.match(tabLong, /3 menit/);
-  assert.match(tabLong, /H-12/);
-
-  const idle = SISTER_FLOW_REMINDER_MESSAGES.idle('Latihan CBT');
-  assert.match(idle, /Latihan CBT/);
-
-  const periodicZero = SISTER_FLOW_REMINDER_MESSAGES.periodic(0, 2);
-  assert.match(periodicZero, /belum ada sesi fokus/i);
-
-  const periodicActive = SISTER_FLOW_REMINDER_MESSAGES.periodic(50, 1);
-  assert.match(periodicActive, /50 menit/);
-  assert.match(periodicActive, /1 topik Merah/);
+test('a new chat is empty and legacy unsolicited messages are removed without losing user chats', () => {
+  assert.deepEqual(filterSisterFlowHistory([]), []);
+  const messages = [
+    { id: 'sf-greeting', role: 'assistant' as const, text: 'Sapaan lama' },
+    { id: 'sf-rem-1', role: 'assistant' as const, text: 'Pengingat lama' },
+    { id: 'old-reminder', role: 'assistant' as const, text: 'Pengingat', isReminder: true },
+    { id: 'sf-user-1', role: 'user' as const, text: 'Apa itu CBT?' },
+    { id: 'sf-bot-1', role: 'assistant' as const, text: 'CBT adalah ujian berbasis komputer.' },
+  ];
+  assert.deepEqual(filterSisterFlowHistory(messages), messages.slice(3));
+  assert.equal(messages.length, 5);
 });
 
 test('buildSisterFlowContext captures live active tab, progress, and counts', () => {

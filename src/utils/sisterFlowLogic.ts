@@ -10,31 +10,22 @@ import {
 } from './studyLogic';
 import { isDueTodayOrOverdue } from './clinicalLogic';
 
-export const SISTER_FLOW_GREETING =
-  'Haiii, aku Kakak Flow, Sister Flow kamu! Aku lagi mengawasi kamu nih supaya kamu belajar dengan baik. Aku bakal terus mengingatkan kamu untuk tetap belajar dan jangan sampai terdistraksi, ya! Ayo kita fokus bareng hari ini, semangat!';
-
 export const SISTER_FLOW_QUICK_PROMPTS = [
   'Belajar apa hari ini?',
   'Semua menu situs',
   'Bedanya CBT & OSCE',
-  'Aku terdistraksi!',
+  'Cara belajar lebih fokus?',
 ];
 
-export const SISTER_FLOW_REMINDER_MESSAGES = {
-  tabReturn: (awaySeconds: number, cbtDays: number | null) => {
-    const mins = Math.max(1, Math.round(awaySeconds / 60));
-    const cdText = cbtDays !== null && cbtDays >= 0 ? ` Ujian CBT tinggal H-${cbtDays} lho!` : '';
-    return awaySeconds >= 90
-      ? `Eh, ketahuan ya baru keluar tab sekitar ${mins} menit. Nggak apa-apa kok sayang, yuk tarik napas dulu terus balik fokus belajar bareng Kakak Flow.${cdText}`
-      : `Hei, barusan pindah tab ya? Kakak Flow selalu jagain kamu lho. Yuk jangan sampai terdistraksi, balik fokus ke target hari ini ya!${cdText}`;
-  },
-  idle: (activeTabLabel: string) =>
-    `Halo, masih di sana kan? Kamu agak lama diam di halaman ${activeTabLabel}. Kalau lagi baca materi, pintar banget! Kalau mulai melamun atau cek HP, yuk balik fokus pelan-pelan bareng Kakak Flow.`,
-  periodic: (focusMinutesToday: number, redCount: number) =>
-    focusMinutesToday > 0
-      ? `Pengingat manis dari Kakak Flow: kamu sudah fokus ${focusMinutesToday} menit hari ini, keren banget! Jangan lupa minum air, regangkan bahu sebentar, lalu lanjut tuntaskan ${redCount > 0 ? `${redCount} topik Merah` : 'target berikutnya'} ya.`
-      : `Pengingat manis dari Kakak Flow: hari ini belum ada sesi fokus yang tercatat nih. Yuk mulai dari 1 blok kecil 25 menit saja di Timer Fokus atau 5 soal Latihan CBT, Kakak temani dari sini ya!`,
-};
+// Remove only old unsolicited chatbot messages; keep all user-initiated chats.
+export function filterSisterFlowHistory<T extends { id: string; role: 'user' | 'assistant'; isReminder?: boolean }>(
+  messages: T[],
+): T[] {
+  return messages.filter((message) =>
+    message.role === 'user' ||
+    (message.id !== 'sf-greeting' && !message.id.startsWith('sf-rem-') && !message.isReminder),
+  );
+}
 
 export const TAB_LABELS_ID: Record<TabId, string> = {
   dashboard: 'Beranda',
